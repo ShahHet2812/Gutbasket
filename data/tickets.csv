@@ -1,0 +1,164 @@
+ticket_id,customer_phone,created_at,channel,message,status
+T501,9876500011,2026-11-26T11:00:00,whatsapp,where is my order??,open
+T502,9876500033,2026-11-26T12:30:00,email,"I never got my coffee, refund please",open
+T503,9876500011,2026-11-27T09:15:00,whatsapp,any update?? its been days,open
+T504,9000000131,2026-11-01T09:38:00,instagram,wrong item delivered,open
+T505,9000000302,2026-11-01T13:50:00,email,Shows delivered but I didn't get it,open
+T506,9000000076,2026-11-02T01:52:00,whatsapp,order kab aayega?,closed
+T507,9000000189,2026-11-02T08:55:00,phone,Shows delivered but I didn't get it,open
+T508,9000000209,2026-11-02T11:15:00,whatsapp,Shows delivered but I didn't get it,closed
+T509,9000000106,2026-11-02T12:38:00,email,wrong item delivered,open
+T510,9000000062,2026-11-02T23:38:00,instagram,received a leaking bottle,open
+T511,9000000054,2026-11-03T05:22:00,email,tracking not updating,closed
+T512,9000000193,2026-11-03T05:30:00,whatsapp,received a leaking bottle,open
+T513,9000000216,2026-11-03T06:53:00,email,wrong item delivered,closed
+T514,9000000070,2026-11-03T12:29:00,whatsapp,received a leaking bottle,closed
+T515,9000000074,2026-11-03T16:43:00,phone,received a leaking bottle,open
+T516,9000000011,2026-11-03T19:56:00,phone,where is my order??,open
+T517,9000000102,2026-11-04T00:07:00,whatsapp,wrong item delivered,open
+T518,9000000102,2026-11-04T03:45:00,email,wrong item delivered,closed
+T519,9000000318,2026-11-04T08:07:00,instagram,when will I get my refund?,open
+T520,9000000238,2026-11-04T12:41:00,phone,Shows delivered but I didn't get it,open
+T521,9000000368,2026-11-04T14:55:00,email,Shows delivered but I didn't get it,open
+T522,9000000254,2026-11-04T16:03:00,whatsapp,received a leaking bottle,closed
+T523,9000000004,2026-11-04T20:45:00,whatsapp,wrong item delivered,open
+T524,9000000294,2026-11-04T23:32:00,instagram,Can I still change my address?,closed
+T525,9000000016,2026-11-05T04:47:00,instagram,"I never got my coffee, refund please",open
+T526,9000000330,2026-11-05T08:12:00,phone,wrong item delivered,closed
+T527,9000000285,2026-11-05T14:51:00,phone,received a leaking bottle,closed
+T528,9000000270,2026-11-05T17:30:00,email,received a leaking bottle,open
+T529,9000000245,2026-11-05T18:06:00,phone,received a leaking bottle,closed
+T530,9000000190,2026-11-05T20:51:00,whatsapp,received a leaking bottle,open
+T531,9000000161,2026-11-06T01:11:00,phone,wrong item delivered,open
+T532,9000000064,2026-11-06T07:51:00,phone,received a leaking bottle,closed
+T533,9000000130,2026-11-06T08:40:00,whatsapp,tracking not updating,open
+T534,9000000366,2026-11-06T12:55:00,whatsapp,received a leaking bottle,closed
+T535,9000000283,2026-11-06T15:33:00,instagram,wrong item delivered,open
+T536,9000000005,2026-11-06T18:29:00,email,received a leaking bottle,open
+T537,9000000200,2026-11-06T21:01:00,instagram,Can I still change my address?,open
+T538,9000000090,2026-11-07T00:00:00,phone,wrong item delivered,open
+T539,9000000329,2026-11-07T01:04:00,email,wrong item delivered,open
+T540,9000000009,2026-11-07T12:56:00,phone,order kab dispatch hoga?,closed
+T541,9000000252,2026-11-07T18:43:00,whatsapp,"I never got my coffee, refund please",open
+T542,9000000264,2026-11-07T19:26:00,email,order kab aayega?,open
+T543,9000000219,2026-11-07T21:34:00,email,Shows delivered but I didn't get it,closed
+T544,9000000128,2026-11-07T22:12:00,whatsapp,"It's been a week, still not here",closed
+T545,9000000275,2026-11-08T02:21:00,phone,when will my order ship?,open
+T546,9000000044,2026-11-08T04:51:00,whatsapp,received a leaking bottle,closed
+T547,9000000187,2026-11-08T08:56:00,instagram,wrong item delivered,closed
+T548,9000000090,2026-11-08T09:40:00,email,received a leaking bottle,open
+T549,9000000101,2026-11-08T10:50:00,email,when will I get my refund?,closed
+T550,9000000036,2026-11-08T11:41:00,whatsapp,Shows delivered but I didn't get it,open
+T551,9000000062,2026-11-08T20:55:00,phone,received a leaking bottle,open
+T552,9000000040,2026-11-09T04:57:00,phone,wrong item delivered,open
+T553,9000000289,2026-11-09T09:16:00,whatsapp,received a leaking bottle,closed
+T554,9000000110,2026-11-09T09:37:00,whatsapp,Shows delivered but I didn't get it,closed
+T555,9000000211,2026-11-09T17:35:00,whatsapp,wrong item delivered,open
+T556,9000000272,2026-11-09T19:09:00,whatsapp,when will I get my refund?,open
+T557,9000000124,2026-11-09T19:11:00,phone,where is my order??,closed
+T558,9000000158,2026-11-10T02:20:00,whatsapp,where is my order??,closed
+T559,9000000079,2026-11-10T08:04:00,phone,received a leaking bottle,open
+T560,9000000005,2026-11-10T09:39:00,email,wrong item delivered,open
+T561,9000000039,2026-11-10T09:59:00,whatsapp,wrong item delivered,open
+T562,9000000354,2026-11-10T10:39:00,phone,received a leaking bottle,closed
+T563,9000000265,2026-11-10T13:51:00,instagram,wrong item delivered,closed
+T564,9000000004,2026-11-10T16:21:00,whatsapp,Shows delivered but I didn't get it,closed
+T565,9000000296,2026-11-10T17:31:00,whatsapp,"It's been a week, still not here",closed
+T566,9000900003,2026-11-11T09:30:00,whatsapp,do you deliver to my pincode?,open
+T567,9000000212,2026-11-11T11:48:00,whatsapp,received a leaking bottle,open
+T568,9000000146,2026-11-11T12:25:00,instagram,wrong item delivered,open
+T569,9000000264,2026-11-11T17:27:00,whatsapp,tracking not updating,open
+T570,9000000360,2026-11-11T17:37:00,phone,Shows delivered but I didn't get it,open
+T571,9000900004,2026-11-12T01:57:00,whatsapp,I want to know about my order,open
+T572,9000000227,2026-11-12T07:41:00,whatsapp,"I never got my coffee, refund please",closed
+T573,9000000350,2026-11-12T14:52:00,instagram,wrong item delivered,open
+T574,9000000295,2026-11-12T22:10:00,whatsapp,wrong item delivered,open
+T575,9000000043,2026-11-12T22:30:00,whatsapp,Shows delivered but I didn't get it,open
+T576,9000000037,2026-11-13T07:02:00,email,wrong item delivered,open
+T577,9000000283,2026-11-13T08:27:00,instagram,Shows delivered but I didn't get it,open
+T578,9000000367,2026-11-13T22:11:00,email,wrong item delivered,open
+T579,9000000312,2026-11-13T22:46:00,phone,Shows delivered but I didn't get it,open
+T580,9000000200,2026-11-14T02:17:00,whatsapp,Can I still change my address?,open
+T581,9000000320,2026-11-14T03:20:00,whatsapp,wrong item delivered,open
+T582,9000000329,2026-11-14T04:30:00,phone,wrong item delivered,open
+T583,9000000054,2026-11-14T04:35:00,email,"It's been a week, still not here",open
+T584,9000000217,2026-11-14T04:52:00,phone,Shows delivered but I didn't get it,open
+T585,9000000363,2026-11-14T10:44:00,email,received a leaking bottle,closed
+T586,9000000086,2026-11-14T11:08:00,whatsapp,received a leaking bottle,open
+T587,9000000170,2026-11-14T15:34:00,phone,Shows delivered but I didn't get it,open
+T588,9000000272,2026-11-14T17:30:00,instagram,"I never got my coffee, refund please",open
+T589,9000000074,2026-11-14T17:41:00,whatsapp,Shows delivered but I didn't get it,open
+T590,9000000241,2026-11-14T18:29:00,email,tracking not updating,open
+T591,9000000065,2026-11-14T21:36:00,phone,where is my order??,open
+T592,9000000378,2026-11-14T22:26:00,email,Shows delivered but I didn't get it,open
+T593,9000000219,2026-11-15T09:33:00,whatsapp,received a leaking bottle,closed
+T594,9000000065,2026-11-15T10:06:00,phone,order kab aayega?,open
+T595,9000000211,2026-11-15T19:26:00,whatsapp,wrong item delivered,open
+T596,9000900002,2026-11-16T01:31:00,whatsapp,do you deliver to my pincode?,open
+T597,9000000377,2026-11-16T04:32:00,phone,received a leaking bottle,open
+T598,9000000071,2026-11-16T12:03:00,phone,Shows delivered but I didn't get it,closed
+T599,9000900001,2026-11-16T13:35:00,email,do you deliver to my pincode?,open
+T600,9000000097,2026-11-16T16:03:00,whatsapp,Shows delivered but I didn't get it,open
+T601,9000000211,2026-11-17T05:47:00,whatsapp,Shows delivered but I didn't get it,open
+T602,9000000134,2026-11-17T07:56:00,phone,wrong item delivered,open
+T603,9000000311,2026-11-17T08:10:00,whatsapp,received a leaking bottle,open
+T604,9000000264,2026-11-17T10:11:00,phone,"It's been a week, still not here",open
+T605,9000000081,2026-11-17T17:18:00,phone,wrong item delivered,open
+T606,9000000170,2026-11-17T18:40:00,instagram,wrong item delivered,open
+T607,9000000005,2026-11-17T18:55:00,whatsapp,Shows delivered but I didn't get it,open
+T608,9000000219,2026-11-17T21:51:00,phone,wrong item delivered,open
+T609,9000000135,2026-11-17T22:43:00,whatsapp,wrong item delivered,closed
+T610,9000000031,2026-11-18T01:12:00,email,order kab aayega?,open
+T611,9000000297,2026-11-18T05:33:00,whatsapp,wrong item delivered,closed
+T612,9000000242,2026-11-18T05:47:00,email,wrong item delivered,closed
+T613,9000000366,2026-11-18T07:20:00,email,wrong item delivered,open
+T614,9000000274,2026-11-18T07:51:00,whatsapp,wrong item delivered,closed
+T615,9000000040,2026-11-18T08:27:00,email,wrong item delivered,open
+T616,9000000272,2026-11-18T08:44:00,email,when will I get my refund?,open
+T617,9000000208,2026-11-18T12:12:00,whatsapp,when will I get my refund?,open
+T618,9000000138,2026-11-18T15:17:00,email,Shows delivered but I didn't get it,open
+T619,9000000104,2026-11-18T19:19:00,instagram,wrong item delivered,open
+T620,9000000115,2026-11-18T20:31:00,phone,Shows delivered but I didn't get it,open
+T621,9000000185,2026-11-18T22:09:00,phone,where is my order??,closed
+T622,9000000114,2026-11-18T23:51:00,instagram,"It's been a week, still not here",open
+T623,9000000143,2026-11-18T23:54:00,phone,received a leaking bottle,closed
+T624,9000000016,2026-11-19T03:57:00,instagram,refund status?,open
+T625,9000000237,2026-11-20T11:02:00,instagram,order kab aayega?,open
+T626,9000000004,2026-11-20T11:37:00,instagram,wrong item delivered,closed
+T627,9000000102,2026-11-20T16:57:00,email,Shows delivered but I didn't get it,closed
+T628,9000000012,2026-11-20T22:00:00,phone,Shows delivered but I didn't get it,open
+T629,9000000220,2026-11-21T07:39:00,whatsapp,Shows delivered but I didn't get it,closed
+T630,9000000134,2026-11-21T13:01:00,email,wrong item delivered,open
+T631,9000000269,2026-11-21T19:10:00,phone,Shows delivered but I didn't get it,open
+T632,9000000098,2026-11-22T06:25:00,whatsapp,Shows delivered but I didn't get it,closed
+T633,9000900005,2026-11-22T14:35:00,phone,do you deliver to my pincode?,open
+T634,9000000358,2026-11-22T15:25:00,instagram,"I never got my coffee, refund please",open
+T635,9000000023,2026-11-22T23:40:00,phone,tracking not updating,open
+T636,9000000139,2026-11-23T04:18:00,instagram,Shows delivered but I didn't get it,closed
+T637,9000000366,2026-11-23T04:50:00,email,wrong item delivered,closed
+T638,9000000171,2026-11-23T06:32:00,instagram,Shows delivered but I didn't get it,open
+T639,9000000021,2026-11-23T08:19:00,email,Shows delivered but I didn't get it,closed
+T640,9000000049,2026-11-23T15:05:00,email,Shows delivered but I didn't get it,closed
+T641,9000000019,2026-11-23T17:37:00,email,Shows delivered but I didn't get it,open
+T642,9000000045,2026-11-23T21:30:00,email,Shows delivered but I didn't get it,closed
+T643,9000000016,2026-11-23T21:39:00,whatsapp,"I never got my coffee, refund please",open
+T644,9000000367,2026-11-24T00:12:00,email,received a leaking bottle,open
+T645,9000000161,2026-11-24T01:13:00,instagram,Shows delivered but I didn't get it,open
+T646,9000000312,2026-11-24T03:19:00,email,wrong item delivered,open
+T647,9000000315,2026-11-24T05:04:00,whatsapp,refund status?,closed
+T648,9000000012,2026-11-24T12:08:00,instagram,Shows delivered but I didn't get it,closed
+T649,9000000362,2026-11-24T18:30:00,phone,wrong item delivered,closed
+T650,9000000248,2026-11-25T05:40:00,instagram,order kab aayega?,open
+T651,9000000300,2026-11-25T07:20:00,whatsapp,wrong item delivered,open
+T652,9000000180,2026-11-25T15:20:00,instagram,"I never got my coffee, refund please",open
+T653,9000000369,2026-11-26T07:33:00,whatsapp,Shows delivered but I didn't get it,closed
+T654,9000000148,2026-11-26T10:19:00,email,where is my order??,closed
+T655,9000000092,2026-11-26T15:14:00,email,wrong item delivered,closed
+T656,9000000367,2026-11-26T19:16:00,instagram,received a leaking bottle,open
+T657,9000000274,2026-11-26T20:15:00,whatsapp,wrong item delivered,open
+T658,9000900000,2026-11-26T21:49:00,email,I want to know about my order,open
+T659,9000000048,2026-11-26T23:17:00,whatsapp,wrong item delivered,open
+T660,9000000141,2026-11-27T05:16:00,instagram,wrong item delivered,open
+T661,9000000242,2026-11-27T15:23:00,phone,received a leaking bottle,open
+T662,9000000329,2026-11-27T15:56:00,instagram,wrong item delivered,open
+T663,9000000170,2026-11-27T17:35:00,phone,wrong item delivered,open

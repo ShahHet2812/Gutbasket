@@ -1,0 +1,57 @@
+{
+  "run_id": "3d8cb362480a",
+  "generated_at": "2026-12-10T16:38:28+00:00",
+  "is_live_benchmark": false,
+  "provider": "mock",
+  "model": "gemini-2.5-flash-lite",
+  "prompt_version": "brew-buddy-v1",
+  "pricing": {
+    "model": "gemini-2.5-flash-lite",
+    "input_per_million_usd": 0.1,
+    "output_per_million_usd": 0.4,
+    "usd_to_inr": 88.0,
+    "pricing_date": "List prices as published on the providers' pricing pages in 2025 (standard tier, text, paid). Re-check before quoting results and update this field with the date you checked."
+  },
+  "formula": "cost = (input_tokens × input $/1M + output_tokens × output $/1M) / 1,000,000; per-1,000 = average cost per question × 1,000; INR = USD × usd_to_inr",
+  "baseline": {
+    "questions": 15,
+    "llm_calls": 15,
+    "errors": 0,
+    "usage_sources": [
+      "estimated"
+    ],
+    "avg_input_tokens": 2672.6,
+    "avg_output_tokens": null,
+    "avg_latency_s": null,
+    "cost_per_1000_usd": null,
+    "cost_per_1000_inr": null,
+    "good_answers": null,
+    "graded": 0
+  },
+  "optimized": {
+    "questions": 15,
+    "llm_calls": 11,
+    "errors": 0,
+    "usage_sources": [
+      "estimated",
+      "none"
+    ],
+    "avg_input_tokens": 428.4,
+    "avg_output_tokens": null,
+    "avg_latency_s": null,
+    "cost_per_1000_usd": null,
+    "cost_per_1000_inr": null,
+    "good_answers": null,
+    "graded": 0
+  },
+  "change_pct": {
+    "avg_input_tokens": -84.0,
+    "avg_output_tokens": null,
+    "cost_per_1000": null,
+    "avg_latency_s": null
+  },
+  "notes": [
+    "NOT A LIVE BENCHMARK: run with the offline mock provider. Token counts are character-based estimates (~4 chars/token) of the prompts actually built; output tokens, latency and answer quality are not meaningful.",
+    "Good answers pending: grade with `python ../eval/evaluation.py grade`."
+  ]
+}

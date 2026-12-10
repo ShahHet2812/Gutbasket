@@ -1,0 +1,144 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.errors import InvalidInputError
+from app.schemas.orders import SearchType
+from app.services.orders.search import parse_search_query
+
+
+def search(client: TestClient, q: str, type: str | None = None):
+    params = {"q": q} | ({"type": type} if type else {})
+    return client.get("/api/orders/search", params=params)
+
+
+def test_search_by_phone_returns_all_customer_orders(client: TestClient) -> None:
+    body = search(client, "9876500011").json()
+    assert body["found"] is True
+    assert body["search_type"] == "phone"
+    assert [o["order_id"] for o in body["orders"]] == ["DB10233", "DB10231"]
+    assert body["customer"]["name"] == "Asha R"
+    assert body["customer"]["total_orders"] == 2
+
+
+def test_search_by_order_id_returns_whole_customer_history(client: TestClient) -> None:
+    body = search(client, "DB10231").json()
+    assert body["search_type"] == "order_id"
+    assert body["matched_order_id"] == "DB10231"
+    assert [o["order_id"] for o in body["orders"]] == ["DB10233", "DB10231"]
+
+
+def test_search_by_awb_returns_whole_customer_history(client: TestClient) -> None:
+    body = search(client, "DL883201").json()
+    assert body["search_type"] == "awb"
+    assert body["matched_order_id"] == "DB10231"
+    assert len(body["orders"]) == 2
+
+
+def test_results_are_newest_first(client: TestClient) -> None:
+    orders = search(client, "9111111111").json()["orders"]
+    dates = [o["created_at"] for o in orders]
+    assert dates == sorted(dates, reverse=True)
+
+
+@pytest.mark.parametrize("q", ["db10231", "  DB10231  ", "Db10231"])
+def test_order_id_is_case_and_whitespace_insensitive(client: TestClient, q: str) -> None:
+    assert search(client, q).json()["matched_order_id"] == "DB10231"
+
+
+@pytest.mark.parametrize("q", ["dl883201", " DL883201 "])
+def test_awb_is_case_and_whitespace_insensitive(client: TestClient, q: str) -> None:
+    assert search(client, q).json()["matched_order_id"] == "DB10231"
+
+
+@pytest.mark.parametrize("q", ["+91 98765 00011", "098765-00011", "919876500011", " 9876500011 "])
+def test_phone_formats_are_normalised(client: TestClient, q: str) -> None:
+    body = search(client, q).json()
+    assert body["query"] == "9876500011"
+    assert len(body["orders"]) == 2
+
+
+def test_explicit_search_type(client: TestClient) -> None:
+    assert search(client, "BD772110", "awb").json()["customer"]["name"] == "Rohit K"
+    assert search(client, "9876500022", "phone").json()["found"] is True
+
+
+def test_explicit_type_mismatch_is_rejected(client: TestClient) -> None:
+    resp = search(client, "DL883201", "phone")
+    assert resp.status_code == 422
+    assert "mobile number" in resp.json()["error"]["message"]
+
+
+@pytest.mark.parametrize("q", ["9000000000", "DB99999", "ZZ123456"])
+def test_no_results_returns_empty_state(client: TestClient, q: str) -> None:
+    resp = search(client, q)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["found"] is False
+    assert body["orders"] == []
+    assert body["customer"] is None
+    assert "No orders found" in body["message"]
+
+
+@pytest.mark.parametrize("q", ["", "   ", "ab", "x" * 41, "hello world!", "<script>"])
+def test_invalid_input_rejected(client: TestClient, q: str) -> None:
+    resp = search(client, q)
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] in ("invalid_input", "validation_error")
+
+
+@pytest.mark.parametrize(
+    "q", ["' OR '1'='1", "9876500011' OR 1=1--", "DB10231; DROP TABLE orders", "1 OR 1=1"]
+)
+def test_sql_injection_attempts_are_harmless(client: TestClient, q: str) -> None:
+    resp = search(client, q)
+    assert resp.status_code in (200, 422)
+    if resp.status_code == 200:
+        assert resp.json()["found"] is False
+    # Table still intact and unchanged.
+    assert client.get("/api/dashboard/stats").json()["total_orders"] == 11
+
+
+def test_search_requires_q(client: TestClient) -> None:
+    assert client.get("/api/orders/search").status_code == 422
+
+
+def test_invalid_type_rejected(client: TestClient) -> None:
+    assert search(client, "9876500011", "email").status_code == 422
+
+
+def test_get_order_and_history(client: TestClient) -> None:
+    assert client.get("/api/orders/db10232").json()["customer_name"] == "Rohit K"
+    history = client.get("/api/orders/DB10231/history").json()
+    assert [o["order_id"] for o in history["orders"]] == ["DB10233", "DB10231"]
+    assert history["customer"]["has_multiple_open_tickets"] is False
+
+
+def test_get_unknown_order_is_404(client: TestClient) -> None:
+    resp = client.get("/api/orders/DB00000")
+    assert resp.status_code == 404
+    assert resp.json()["error"]["code"] == "not_found"
+    assert client.get("/api/orders/DB00000/history").status_code == 404
+
+
+def test_search_response_includes_customer_ticket_flag(client: TestClient) -> None:
+    customer = search(client, "9111111111").json()["customer"]
+    assert customer["open_tickets"] == 2
+    assert customer["has_multiple_open_tickets"] is True
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("DB10231", (SearchType.ORDER_ID, "DB10231")),
+        ("9876500011", (SearchType.PHONE, "9876500011")),
+        ("dl883201", (SearchType.AWB, "DL883201")),
+    ],
+)
+def test_parse_search_query_auto_detects(raw: str, expected: tuple) -> None:
+    parsed = parse_search_query(raw)
+    assert (parsed.search_type, parsed.value) == expected
+
+
+def test_parse_rejects_short_numbers_as_phone() -> None:
+    with pytest.raises(InvalidInputError):
+        parse_search_query("12345", SearchType.PHONE)

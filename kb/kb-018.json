@@ -1,0 +1,7 @@
+{
+  "id": "kb-018",
+  "topic": "delivery",
+  "title": "Delivery Tracking",
+  "text": "Once an order ships, we send the courier name and the AWB (tracking) number by SMS and email so you can track the delivery on the courier's website. Delivery takes 3–7 business days after shipping depending on pin code; metro cities are usually at the faster end of that range.",
+  "keywords": ["tracking", "track", "awb", "courier", "sms", "email", "delivery time", "how long", "metro", "pin code"]
+}
