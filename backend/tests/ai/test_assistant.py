@@ -224,11 +224,20 @@ def test_cache_does_not_store_customer_wording(settings: Settings) -> None:
     assert stored and all(entry.question == "" for entry in stored)
 
 
-def test_questions_with_personal_data_are_not_cached(settings: Settings) -> None:
+@pytest.mark.parametrize("number", ["9876500011", "+91 (987) 650-0011"])
+def test_questions_with_personal_data_are_not_cached(settings: Settings, number: str) -> None:
     fake = RecordingProvider()
     bot = build_test_assistant(settings, provider=fake, cache=True)
     for _ in range(2):
-        bot.answer("How do I store beans? my number is 9876500011")
+        bot.answer(f"How do I store beans? my number is {number}")
+    assert len(fake.calls) == 2 and len(bot.cache) == 0
+
+
+def test_cache_skips_personal_provider_replies(settings: Settings) -> None:
+    fake = RecordingProvider(answer="Please call +91 (987) 650-0011.")
+    bot = build_test_assistant(settings, provider=fake, cache=True)
+    for _ in range(2):
+        bot.answer("How do I store beans?")
     assert len(fake.calls) == 2 and len(bot.cache) == 0
 
 

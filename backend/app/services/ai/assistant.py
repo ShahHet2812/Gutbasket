@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Literal
 
 from app.services.ai.budget import SpendGuard
-from app.services.ai.cache import CacheContext, LRUCache, is_cacheable_question, make_cache_key
+from app.services.ai.cache import AnswerCache, CacheContext, is_cacheable_question, make_cache_key
 from app.services.ai.intents import (
     BUDGET_FALLBACK,
     ERROR_FALLBACK,
@@ -134,7 +134,7 @@ class BrewBuddy:
         retriever: Retriever,
         provider: LLMProvider,
         pricing: PricingTable | None,
-        cache: LRUCache[AssistantAnswer] | None = None,
+        cache: AnswerCache[AssistantAnswer] | None = None,
         spend_guard: SpendGuard | None = None,
         locale: str = "en-IN",
         market: str = "IN",
@@ -336,7 +336,7 @@ class BrewBuddy:
             cost_usd=usd,
             cost_inr=inr,
         )
-        if cacheable and self.cache is not None:
+        if cacheable and self.cache is not None and is_cacheable_question(response.text):
             # Stored without the customer's wording; the hit path re-attaches the new question.
             self.cache.set(cache_key, replace(result, question=""))
         return self._finish(result, started)

@@ -32,7 +32,7 @@ def ready(request: Request, db: DbSession, assistant: Assistant) -> JSONResponse
         state = migration_state(request.app.state.engine)
         checks["schema"] = state
         ok = state["status"] == "current"
-    checks["llm_provider"] = assistant.provider_status
+    checks["llm_provider"] = assistant.provider_status if ok else "unknown"
     return JSONResponse(
         status_code=200 if ok else 503,
         content={"status": "ok" if ok else "not_ready", "checks": checks},
@@ -66,14 +66,6 @@ def metrics(request: Request, assistant: Assistant, _: AdminStaff) -> dict[str, 
             "spent_today_inr": assistant.spend_guard.spent_today_inr
             if assistant.spend_guard
             else 0.0,
-            "cache": (
-                {
-                    "hits": assistant.cache.hits,
-                    "misses": assistant.cache.misses,
-                    "size": len(assistant.cache),
-                }
-                if assistant.cache
-                else None
-            ),
+            "cache": assistant.cache.snapshot() if assistant.cache is not None else None,
         },
     }

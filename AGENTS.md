@@ -11,11 +11,11 @@ This is a take-home for Gutbasket's fictional coffee brand "Daily Brew".
 
 ## Layout
 
-- `backend/`: FastAPI, SQLAlchemy 2 and SQLite. Python 3.12.
+- `backend/`: FastAPI, SQLAlchemy 2 with SQLite for the demo and PostgreSQL for shared state. Python 3.12.
   - `app/api/routes/` handles HTTP only. Business logic lives in `app/services/` and SQL in `app/repositories/`.
   - `app/core/`: settings (`APP_ENV` demo/test/production), staff auth (gateway headers, agent/admin roles), JSON logging, errors, rate limit, metrics.
   - `app/services/ai/` is Brew Buddy: retrieval, intents, prompts, providers, cache, pricing, spend guard and evaluation.
-  - `migrations/` (Alembic) and `scripts/db.py` (status, upgrade with backup, downgrade, backup, restore, seed). Schema changes need a new revision; never edit an applied one.
+  - `migrations/` (Alembic) and `scripts/db.py` (status, upgrade with backup, downgrade, backup, restore, seed, expire-runtime). Schema changes need a new revision; never edit an applied one.
   - `baseline.py` is the assignment's starter code. Keep its behaviour (whole KB in the prompt, one LLM call per question). Only plumbing changes are allowed.
   - `scripts/generate_data.py` writes `data/*.csv` deterministically (fixed seed). Never hand-edit the CSVs.
 - `frontend/`: React 18, TypeScript, Vite, Tailwind v4, TanStack Query and React Router.
@@ -33,6 +33,8 @@ This is a take-home for Gutbasket's fictional coffee brand "Daily Brew".
 cd backend && source .venv/bin/activate
 uvicorn app.main:app --reload            # API on :8000
 pytest                                   # must stay green
+# Integration only with a disposable PostgreSQL brew_test database in TEST_POSTGRES_URL
+# pip install -r requirements-postgres.txt && python -m pytest integration
 ruff check . && ruff format --check . && mypy app baseline.py scripts
 
 cd frontend

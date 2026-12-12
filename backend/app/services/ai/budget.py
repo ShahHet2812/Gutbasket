@@ -1,14 +1,16 @@
 """Reserve before provider I/O. Never hold a DB transaction across a network call."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from math import ceil, floor, isfinite
+from uuid import uuid4
 
-from sqlalchemy import Engine, select, update
+from sqlalchemy import Engine, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.orm import Session
 
-from app.models import ChatSpend
+from app.models import ChatHold, ChatSpend
 from app.utils.clock import Clock, system_clock, to_business_time
 
 _UNITS = 1_000_000
@@ -18,6 +20,7 @@ _UNITS = 1_000_000
 class Reservation:
     day: date
     units: int
+    id: str
 
 
 class SpendGuard:
@@ -38,11 +41,13 @@ class SpendGuard:
         limit = floor(self.daily_budget_inr * _UNITS)
         if units > limit:
             return None
-        day = self._day()
+        now = to_business_time(self.clock())
+        day = now.date()
+        hold = Reservation(day, units, uuid4().hex)
         # One conditional write covers both the first request and races across workers.
-        insert = sqlite_insert if self.engine.dialect.name == "sqlite" else pg_insert
+        upsert = sqlite_insert if self.engine.dialect.name == "sqlite" else pg_insert
         stmt = (
-            insert(ChatSpend)
+            upsert(ChatSpend)
             .values(day=day, micro_inr=units)
             .on_conflict_do_update(
                 index_elements=[ChatSpend.day],
@@ -51,21 +56,61 @@ class SpendGuard:
             )
         )
         with self.engine.begin() as conn:
-            if conn.execute(stmt).rowcount != 1:
+            if conn.scalar(stmt.returning(ChatSpend.day)) is None:
                 return None
-        return Reservation(day, units)
+            conn.execute(
+                insert(ChatHold).values(id=hold.id, day=day, reserved_at=now, reserved_units=units)
+            )
+        return hold
+
+    def pending(self) -> list[ChatHold]:
+        """Show current-day holds after a grace period longer than the HTTP timeout."""
+        now = to_business_time(self.clock())
+        with Session(self.engine) as session:
+            return list(
+                session.scalars(
+                    select(ChatHold)
+                    .where(
+                        ChatHold.day == now.date(),
+                        ChatHold.actual_units.is_(None),
+                        ChatHold.reserved_at <= now - timedelta(minutes=30),
+                    )
+                    .order_by(ChatHold.reserved_at)
+                    .limit(100)
+                )
+            )
+
+    def reconcile(self, hold_id: str, actual_inr: float, operator: str) -> bool:
+        return self._settle(hold_id, actual_inr, operator)
 
     def settle(self, reservation: Reservation, actual_inr: float) -> None:
-        # Reconcile on the original day even if the response arrived after midnight.
+        self._settle(reservation.id, actual_inr, None)
+
+    def _settle(self, hold_id: str, actual_inr: float, operator: str | None) -> bool:
         if not isfinite(actual_inr) or actual_inr < 0:
-            return
-        delta = ceil(actual_inr * _UNITS) - reservation.units
+            return False
+        now = to_business_time(self.clock())
+        units = ceil(actual_inr * _UNITS)
+        stmt = update(ChatHold).where(ChatHold.id == hold_id, ChatHold.actual_units.is_(None))
+        if operator is not None:
+            stmt = stmt.where(
+                ChatHold.day == now.date(), ChatHold.reserved_at <= now - timedelta(minutes=30)
+            )
+        # One winner even if two admins reconcile the same hold concurrently.
         with self.engine.begin() as conn:
+            row = conn.execute(
+                stmt.values(actual_units=units, settled_at=now, operator=operator).returning(
+                    ChatHold.day, ChatHold.reserved_units
+                )
+            ).first()
+            if row is None:
+                return False
             conn.execute(
                 update(ChatSpend)
-                .where(ChatSpend.day == reservation.day)
-                .values(micro_inr=ChatSpend.micro_inr + delta)
+                .where(ChatSpend.day == row.day)
+                .values(micro_inr=ChatSpend.micro_inr + units - row.reserved_units)
             )
+            return True
 
     @property
     def spent_today_inr(self) -> float:

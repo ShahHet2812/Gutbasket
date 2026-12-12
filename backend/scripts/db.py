@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
+from app.core.shared import purge_expired  # noqa: E402
 from app.db import migrations  # noqa: E402
 from app.db.init_db import seed_from_csv  # noqa: E402
 from app.db.session import build_engine, build_session_factory  # noqa: E402
@@ -39,6 +40,7 @@ def main() -> None:
     restore.add_argument("path", type=Path)
     restore.add_argument("--yes", action="store_true")
     sub.add_parser("seed")
+    sub.add_parser("expire-runtime")
     args = parser.parse_args()
 
     settings = get_settings()
@@ -70,6 +72,8 @@ def main() -> None:
                 )
             migrations.downgrade(engine, args.revision)
             print(json.dumps(migrations.migration_state(engine)))
+        elif args.command == "expire-runtime":
+            purge_expired(engine)
         elif args.command == "seed":
             if settings.is_production:
                 sys.exit("refusing to load demo CSV data into a production database")

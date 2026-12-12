@@ -2,6 +2,7 @@ import type {
   Analytics,
   AppSettings,
   BrewBuddyHealth,
+  BudgetHold,
   ChatResponse,
   CursorPage,
   DashboardStats,
@@ -70,6 +71,12 @@ export const api = {
   me: () => request<Me>('/me'),
   dashboardStats: () => request<DashboardStats>('/dashboard/stats'),
   analytics: (days = 30) => request<Analytics>(`/dashboard/analytics${qs({ days })}`),
+  holds: () => request<BudgetHold[]>('/brew-buddy/holds'),
+  reconcile: ({ id, actual }: { id: string; actual: number }) =>
+    request<{ id: string; actual_inr: number }>(`/brew-buddy/holds/${encodeURIComponent(id)}/reconcile`, {
+      method: 'POST',
+      body: JSON.stringify({ actual_inr: actual, provider_verified: true }),
+    }),
   settings: () => request<AppSettings>('/settings'),
 
   searchOrders: (q: string, type: SearchType = 'auto', cursor?: string) =>

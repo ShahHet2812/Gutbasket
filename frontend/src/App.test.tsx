@@ -144,3 +144,28 @@ describe('Navigation and session', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Signed out' })).toBeInTheDocument()
   })
 })
+
+it('requires an explicit provider check before an admin can settle a reservation', async () => {
+  mocked.settings.mockResolvedValue({
+    ...settings,
+    app_env: 'production',
+    auth_mode: 'gateway',
+    llm_provider: 'gemini',
+  })
+  mocked.holds
+    .mockResolvedValueOnce([{ id: 'hold1', reserved_at: stats.as_of, reserved_inr: 0.08 }])
+    .mockResolvedValue([])
+  mocked.reconcile.mockResolvedValue({ id: 'hold1', actual_inr: 0 })
+  const { user } = renderWithProviders(<App />, { route: '/settings' })
+  const charge = await screen.findByRole('spinbutton')
+  expect(screen.queryByText('Reload sample data')).not.toBeInTheDocument()
+  const submit = screen.getByRole('button', { name: 'Record charge' })
+  expect(submit).toBeDisabled()
+  await user.type(charge, '0')
+  expect(submit).toBeDisabled()
+  await user.click(screen.getByRole('checkbox'))
+  await user.click(submit)
+  expect(mocked.reconcile).toHaveBeenCalledWith({ id: 'hold1', actual: 0 }, expect.anything())
+  expect(await screen.findByText('No reservations need review.')).toBeVisible()
+  expect(screen.getByText('Provider charge recorded.')).toBeVisible()
+})

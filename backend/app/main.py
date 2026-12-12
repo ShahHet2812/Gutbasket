@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.routing import Match
 
 from app.api.routes import brew_buddy, dashboard, evaluation, health, orders, tickets
@@ -16,6 +17,7 @@ from app.core.errors import NotFoundError, register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.metrics import RequestMetrics
 from app.core.rate_limit import SlidingWindowLimiter
+from app.core.shared import SharedAnswerCache, SharedAssistantStats, SharedLimiter, SharedMetrics
 from app.db import migrations
 from app.db.init_db import SHIPMENT_EVENTS_FILE, import_shipment_events, is_empty, seed_from_csv
 from app.db.session import build_engine, build_session_factory
@@ -116,6 +118,14 @@ def create_app(
     app.state.metrics = RequestMetrics()
     app.state.chat_limiter = SlidingWindowLimiter(settings.chat_rate_limit_per_minute)
 
+    shared = engine.dialect.name == "postgresql"
+    if shared:
+        app.state.chat_limiter = SharedLimiter(engine, settings.chat_rate_limit_per_minute)
+        app.state.metrics = SharedMetrics(engine)
+        app.state.brew_buddy.stats = SharedAssistantStats(engine)
+        if settings.cache_enabled:
+            app.state.brew_buddy.cache = SharedAnswerCache(engine, settings.cache_max_entries)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -131,7 +141,13 @@ def create_app(
         response = await call_next(request)
         duration_ms = (time.perf_counter() - started) * 1000
         route = _route_template(request)
-        app.state.metrics.observe(route, response.status_code, duration_ms)
+        if shared:
+            if route not in ("/api/health/live", "/api/health/ready"):
+                await run_in_threadpool(
+                    app.state.metrics.observe, route, response.status_code, duration_ms
+                )
+        else:
+            app.state.metrics.observe(route, response.status_code, duration_ms)
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         # Route template only: raw paths and query strings carry phone numbers and order IDs.

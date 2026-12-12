@@ -63,7 +63,7 @@ class TicketRepository:
             select(
                 Ticket.customer_phone.label("phone"),
                 func.count().label("open_count"),
-                func.group_concat(Ticket.ticket_id).label("ticket_ids"),
+                func.aggregate_strings(Ticket.ticket_id, ",").label("ticket_ids"),
                 func.max(Ticket.created_at).label("last_ticket_at"),
             )
             .where(Ticket.status == OPEN)
@@ -78,7 +78,7 @@ class TicketRepository:
         sub = self._multi_open_subquery()
         stmt = (
             select(sub.c.phone, sub.c.open_count, sub.c.ticket_ids, sub.c.last_ticket_at)
-            .order_by(sub.c.open_count.desc(), sub.c.last_ticket_at.desc())
+            .order_by(sub.c.open_count.desc(), sub.c.last_ticket_at.desc(), sub.c.phone)
             .offset(offset)
             .limit(limit)
         )

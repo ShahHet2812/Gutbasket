@@ -132,7 +132,7 @@ function EvaluationResults({ c }: { c: EvalComparison }) {
         )}
       </Notice>
 
-      <div className="overflow-x-auto">
+      <div role="region" aria-label="Evaluation comparison" tabIndex={0} className="overflow-x-auto">
         <table className="w-full min-w-[30rem] text-sm tabular-nums">
           <caption className="sr-only">Baseline and optimised Brew Buddy on the same 15 questions</caption>
           <thead>
@@ -174,7 +174,12 @@ function EvaluationResults({ c }: { c: EvalComparison }) {
         <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold text-primary">
           Per-question results ({c.per_question.length})
         </summary>
-        <div className="overflow-x-auto border-t border-line">
+        <div
+          role="region"
+          aria-label="Question results"
+          tabIndex={0}
+          className="overflow-x-auto border-t border-line"
+        >
           <table className="w-full min-w-[40rem] text-sm tabular-nums">
             <caption className="sr-only">Per-question input tokens, route and grades</caption>
             <thead>

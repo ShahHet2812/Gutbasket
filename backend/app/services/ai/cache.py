@@ -3,13 +3,15 @@ import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Generic, TypeVar
+from typing import Generic, Protocol, TypeVar
 
 V = TypeVar("V")
 
 # Phone numbers, order IDs, AWBs and emails make a message personal; such answers are never
 # shared through the cache.
-_PERSONAL = re.compile(r"\d{5,}|\bDB\d{3,}\b|[\w.+-]+@[\w-]+\.\w+", re.IGNORECASE)
+_PERSONAL = re.compile(
+    r"\d{5,}|\d(?:[ ()+.-]*\d){8,}|\bDB\d{3,}\b|[\w.+-]+@[\w-]+\.\w+", re.IGNORECASE
+)
 
 
 def normalize_question(question: str) -> str:
@@ -49,6 +51,12 @@ def make_cache_key(question: str, context: CacheContext, kb_ids: list[str], *, u
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+class AnswerCache(Protocol[V]):
+    def get(self, key: str) -> V | None: ...
+    def set(self, key: str, value: V) -> None: ...
+    def snapshot(self) -> dict: ...
+
+
 class LRUCache(Generic[V]):
     def __init__(self, max_entries: int) -> None:
         self.max_entries = max_entries
@@ -79,3 +87,7 @@ class LRUCache(Generic[V]):
 
     def __len__(self) -> int:
         return len(self._data)
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            return {"hits": self.hits, "misses": self.misses, "size": len(self._data)}

@@ -1,8 +1,6 @@
 # AI session logs
 
-This folder holds the exported transcripts of the AI coding sessions used to build this project, as the brief requires. Raw exports, unedited apart from redaction.
-
-No logs are committed yet. These files must be real exports, not reconstructions or summaries.
+The [final review excerpt](2026-12-13-codex-excerpt.md) contains selected messages from Codex. Full session exports are still outstanding. Preserve the original text apart from redactions.
 
 ## Checklist (candidate)
 

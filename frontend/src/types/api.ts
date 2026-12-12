@@ -273,3 +273,9 @@ export interface EvalComparison {
   per_question: EvalQuestionRow[]
   notes: string[]
 }
+
+export interface BudgetHold {
+  id: string
+  reserved_at: string
+  reserved_inr: number
+}

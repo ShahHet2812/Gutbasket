@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from sqlalchemy import Engine, Table, func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -85,10 +86,11 @@ def _bulk_insert_ignore(
         return 0
     table = cast(Table, model.__table__)
     before = session.scalar(select(func.count()).select_from(table)) or 0
+    insert = pg_insert if session.get_bind().dialect.name == "postgresql" else sqlite_insert
     # Chunked to stay well under SQLite's bound-parameter limit.
     for start in range(0, len(rows), 500):
         chunk = rows[start : start + 500]
-        stmt = sqlite_insert(table).values(chunk).on_conflict_do_nothing(index_elements=[key])
+        stmt = insert(table).values(chunk).on_conflict_do_nothing(index_elements=[key])
         session.execute(stmt)
     after = session.scalar(select(func.count()).select_from(table)) or 0
     return int(after - before)

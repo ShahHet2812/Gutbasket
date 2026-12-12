@@ -1,9 +1,18 @@
 from fastapi import APIRouter, Request
 
-from app.api.deps import AgentStaff, Assistant, SettingsDep
-from app.core.errors import RateLimitedError
+from app.api.deps import AdminStaff, AgentStaff, Assistant, SettingsDep
+from app.core.errors import ForbiddenError, InvalidInputError, RateLimitedError
 from app.core.rate_limit import SlidingWindowLimiter
-from app.schemas.brew_buddy import BrewBuddyHealth, ChatRequest, ChatResponse, PublicChatResponse
+from app.schemas.brew_buddy import (
+    BrewBuddyHealth,
+    ChatRequest,
+    ChatResponse,
+    PendingHold,
+    PublicChatResponse,
+    Reconciled,
+    Reconciliation,
+)
+from app.utils.clock import as_ist
 
 router = APIRouter(prefix="/brew-buddy", tags=["brew-buddy"])
 public_router = APIRouter(prefix="/public", tags=["public"])
@@ -51,3 +60,27 @@ def public_chat(body: ChatRequest, assistant: Assistant, request: Request) -> Pu
     client = request.client.host if request.client else "unknown"
     _limit(request, f"public:{client}")
     return PublicChatResponse(answer=assistant.answer(body.message).answer)
+
+
+@router.get("/holds")
+def pending_holds(assistant: Assistant, staff: AdminStaff) -> list[PendingHold]:
+    guard = assistant.spend_guard
+    if not guard or staff.demo:
+        return []
+    return [
+        PendingHold(
+            id=h.id, reserved_at=as_ist(h.reserved_at), reserved_inr=h.reserved_units / 1_000_000
+        )
+        for h in guard.pending()
+    ]
+
+
+@router.post("/holds/{hold_id}/reconcile")
+def reconcile(
+    hold_id: str, body: Reconciliation, assistant: Assistant, staff: AdminStaff
+) -> Reconciled:
+    if staff.demo or not assistant.spend_guard:
+        raise ForbiddenError("Reconciliation requires a signed-in administrator.")
+    if not assistant.spend_guard.reconcile(hold_id, body.actual_inr, staff.email):
+        raise InvalidInputError("Hold is no longer eligible. Refresh the list.")
+    return Reconciled(id=hold_id, actual_inr=body.actual_inr)

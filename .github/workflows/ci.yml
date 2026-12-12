@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
 
 permissions:
@@ -33,6 +33,48 @@ jobs:
       - run: pytest -o addopts="" -p no:cacheprovider
       # Offline rehearsal: mock provider, no key, results written outside the repo.
       - run: python ../eval/evaluation.py run --provider mock --results-dir "$RUNNER_TEMP/results"
+
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: brew_test
+          POSTGRES_PASSWORD: fixture_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d brew_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - working-directory: backend
+        run: pip install -r requirements-dev.txt -r requirements-postgres.txt
+      - working-directory: backend
+        env:
+          TEST_POSTGRES_URL: postgresql+psycopg://postgres:fixture_only@127.0.0.1:5432/brew_test
+        run: python -m pytest integration -o addopts="" -q
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify production image excludes local files
+        run: |
+          touch backend/.env backend/daily_brew.db
+          docker build -t daily-brew:ci .
+          docker run --rm --network none --read-only daily-brew:ci sh -ec '
+            test "$(id -u)" != 0
+            test ! -e .env
+            test ! -e daily_brew.db
+            test ! -e .venv
+            test -f /srv/frontend/dist/index.html
+          '
 
   frontend:
     runs-on: ubuntu-24.04

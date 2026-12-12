@@ -1,0 +1,37 @@
+name: daily-brew
+x-runtime: &runtime
+  build:
+    context: ..
+  image: daily-brew:${RELEASE_TAG:-local}
+  env_file: ${BREW_ENV_FILE:?Supply an external production environment file}
+  environment:
+    APP_ENV: production
+    AUTH_MODE: gateway
+    AUTO_SEED: "false"
+    AUTO_MIGRATE: "false"
+    ENABLE_EVAL_API: "false"
+  read_only: true
+  tmpfs:
+    - /tmp
+services:
+  migrate:
+    <<: *runtime
+    command: ["python", "scripts/db.py", "upgrade"]
+    profiles: ["operations"]
+    healthcheck:
+      disable: true
+  app:
+    <<: *runtime
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+  expire:
+    <<: *runtime
+    command: ["python", "scripts/db.py", "expire-runtime"]
+    profiles: ["operations"]
+    healthcheck:
+      disable: true

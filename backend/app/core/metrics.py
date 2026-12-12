@@ -20,6 +20,14 @@ class RouteStats:
     total_ms: float = 0.0
     buckets: list[int] = field(default_factory=lambda: [0] * (len(BUCKETS_MS) + 1))
 
+    def observe(self, status: int, duration_ms: float) -> None:
+        self.count += 1
+        self.total_ms += duration_ms
+        self.errors_5xx += status >= 500
+        self.errors_4xx += 400 <= status < 500
+        index = next((i for i, b in enumerate(BUCKETS_MS) if duration_ms <= b), len(BUCKETS_MS))
+        self.buckets[index] += 1
+
 
 class RequestMetrics:
     def __init__(self) -> None:
@@ -29,12 +37,7 @@ class RequestMetrics:
     def observe(self, route: str, status: int, duration_ms: float) -> None:
         with self._lock:
             stats = self._routes[route]
-            stats.count += 1
-            stats.total_ms += duration_ms
-            stats.errors_5xx += status >= 500
-            stats.errors_4xx += 400 <= status < 500
-            index = next((i for i, b in enumerate(BUCKETS_MS) if duration_ms <= b), len(BUCKETS_MS))
-            stats.buckets[index] += 1
+            stats.observe(status, duration_ms)
 
     def snapshot(self) -> dict:
         with self._lock:

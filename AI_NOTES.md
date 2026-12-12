@@ -55,10 +55,24 @@ I built this with an AI coding agent. These are real cases from this project whe
 - **Misleading mock costs.** The evaluation's first comparison table showed a ₹ cost and output tokens for the mock run. Those were derived from canned mock answers, so they looked like measurements but meant nothing. Mock runs now leave output tokens, latency and cost empty (`null`), the table and the Analytics page show "Unavailable (mock run)", and `test_baseline_and_evaluation.py` enforces this.
 - **Anger detection on acronyms.** A "3+ capital letters means shouting" rule would have flagged "IPL" as anger. The rule now needs words of 4+ capital letters (`test_anger_detection`).
 
+## 7. The PostgreSQL budget reservation looked unsuccessful
+
+The initial implementation checked an affected-row count after an upsert. The PostgreSQL concurrency
+test showed that a hold could be persisted even though the caller reported no successful reservation.
+The implementation now uses `RETURNING` to get the accepted day. The integration test in
+`backend/integration/test_postgres.py` races six requests against a ₹1 budget, each requesting ₹0.60.
+Exactly one succeeds. Recording a charge twice leaves the first charge intact.
+
+## 8. A local environment file entered the first container build
+
+The production startup check rejected the demo clock. Inspecting the image file list showed that a broad
+directory copy had included the developer environment and SQLite file. The corrected build copies only
+application paths. The CI image job builds with dummy files present and checks they stay out. The
+replacement image started against a temporary PostgreSQL database. Neither image was published.
+
 ## A decision I made myself, against the AI's suggestion
 
-> _To complete:_ write about one decision that **you** made against the AI's suggestion, in your own words.
-> Only include something that genuinely happened in your sessions. Candidates from this project, if they match
-> your experience: keeping `baseline.py` as the starter code instead of letting the AI rewrite it; pinning
-> `AS_OF_DATE` to the dataset snapshot rather than using the real clock; using hand-written BM25 instead of an
-> embeddings API; or treating "exactly 7 days" as not delayed.
+The recorded choice during the final review was “Keep model calls offline”. The agent had offered a
+live provider comparison. The offline choice leaves cost, latency and human quality scores unmeasured.
+The candidate still needs to explain a genuine disagreement and their own reason for it. The quoted
+choice alone does not establish that reason.

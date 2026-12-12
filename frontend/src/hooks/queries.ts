@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, type OrderFlag } from '../services/api'
 import type { CursorPage, SearchType, TicketStatusFilter } from '../types/api'
@@ -64,3 +64,19 @@ export const useEvaluationResults = () =>
   useQuery({ queryKey: ['evaluation'], queryFn: api.evaluationResults, retry: false })
 
 export const useChat = () => useMutation({ mutationFn: (message: string) => api.chat(message) })
+
+export const useBudgetHolds = () => useQuery({ queryKey: ['holds'], queryFn: api.holds })
+export function useReconcile(onRecorded: () => void) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.reconcile,
+    retry: false,
+    onSuccess: async () => {
+      onRecorded()
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ['holds'] }),
+        client.invalidateQueries({ queryKey: ['brew-buddy', 'health'] }),
+      ])
+    },
+  })
+}

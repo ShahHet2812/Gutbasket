@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -68,3 +69,19 @@ class BrewBuddyHealth(BaseModel):
     provider_status: Literal["ok", "degraded", "offline_mock"]
     daily_budget_inr: float
     spent_today_inr: float
+
+
+class PendingHold(BaseModel):
+    id: str
+    reserved_at: datetime
+    reserved_inr: float
+
+
+class Reconciliation(BaseModel):
+    actual_inr: float = Field(ge=0, le=1_000_000, allow_inf_nan=False)
+    provider_verified: Literal[True]
+
+
+class Reconciled(BaseModel):
+    id: str
+    actual_inr: float

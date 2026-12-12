@@ -10,7 +10,7 @@ For the candidate. Nothing here is submitted, pushed or sent on your behalf. Tic
 - [ ] Export the AI session logs into `ai-logs/` and redact them (checklist in `ai-logs/README.md`).
 - [ ] Complete the required Part B comparison. Configure a provider with usage reporting locally, using a free tier if available. From the activated backend, run `python ../eval/evaluation.py plan` first. Review the estimate and get approval for a spend limit well below the ₹200 assignment budget before calling the provider.
 - [ ] Run `python ../eval/evaluation.py run --max-spend-inr <approved-limit> --yes`. Check all 15 paired questions completed without errors. Run `python ../eval/evaluation.py grade --blind` and personally grade all 30 answers against `eval/expected.md`. Use `python ../eval/evaluation.py report` to produce the final README table. Save the matching artifacts and explain any regressions. A mock run alone leaves Step 5 incomplete.
-- [ ] Record the walkthrough video (script below, 4:45), upload it where the brief asks, and put the link where the brief asks.
+- [ ] Update the local captioned demo with the live results and a personal explanation of the AI mistake (4:45 script below), upload it where the brief asks, and put the link where the brief asks.
 - [ ] Read the README top to bottom once more; check the screenshots render on the hosting site.
 - [ ] Push the branch and submit. (Not done by the agent.)
 
@@ -72,5 +72,5 @@ Questions to be ready for, with the honest answer and where the evidence is:
 - **"What if the LLM is down?"** A distinct fallback is returned and counted, never cached. Readiness reports the provider but stays green. (`tests/ai/test_assistant.py`)
 - **"How do you stop medical advice?"** Medical questions never reach the model; they get a fixed referral. (`test_medical_questions_get_fixed_referral_without_llm`)
 - **"Why is DB10231 only an estimate?"** The sample order is over seven days old but has no dispatch date. Staff see “Estimated delay — verify dispatch” in its history and unknown-dispatch queue. The confirmed delay count uses actual dispatch dates only.
-- **"What breaks at scale?"** Rate limits and cache are per process. Whole-table dashboard aggregates grow with data size. Daily chat reservations are shared through the database. (`docs/RUNBOOK.md` section 5)
+- **"What breaks at scale?"** SQLite keeps rate limits and cache per process. PostgreSQL shares them, with row locks on busy counters. Provider concurrency is still per worker. Whole-table dashboard aggregates grow with data size. Daily chat reservations are shared through the database. (`docs/RUNBOOK.md` section 5)
 - **"How do staff sign in?"** Through an identity-aware proxy that forwards identity headers and a shared secret. The demo has no sign-in. (`docs/RUNBOOK.md` section 2)

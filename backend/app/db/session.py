@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 
 def build_engine(database_url: str) -> Engine:
-    kwargs: dict = {}
+    kwargs: dict = {"pool_pre_ping": database_url.startswith("postgresql")}
     if database_url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
         if ":memory:" in database_url or database_url == "sqlite://":
