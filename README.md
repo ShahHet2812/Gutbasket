@@ -131,7 +131,7 @@ Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline 
 
 ### Results
 
-**Offline mock rehearsal, not a benchmark.** Run `20261212T174346Z-7a53f0` at revision `9ca8f4b` (`results/comparison.json`, also shown on the Analytics page):
+**Offline mock rehearsal, not a benchmark.** Run `20261212T180352Z-66c1ae` at revision `1cd67af` (`results/comparison.json`, also shown on the Analytics page):
 
 | Version | Mean input tokens | Mean output tokens | ₹ per 1,000 questions | Mean latency | Good answers (of 15) | Provider calls |
 |---|---|---|---|---|---|---|
@@ -308,9 +308,9 @@ Counts from the final local run (see `docs/IMPLEMENTATION_STATUS.md` for dates a
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend + AI (pytest) | `cd backend && pytest` | **322 passed** |
+| Backend + AI (pytest) | `cd backend && pytest` | **323 passed** |
 | Backend lint and types | `ruff check . && ruff format --check . && mypy app baseline.py scripts` | clean |
-| Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **47 passed** |
+| Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **48 passed** |
 | Frontend lint, format, types, build | `npm run lint && npm run format:check && npm run typecheck && npm run build` | clean |
 | End-to-end (Playwright, real backend + browser) | `npm run test:e2e` | **46 passed**, 0 skipped, no retries |
 

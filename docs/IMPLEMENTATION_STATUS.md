@@ -138,22 +138,57 @@ Changed: `backend/scripts/bench_100k.py` (new), `backend/scripts/bench_api.py`, 
 - Risks: analytics and stats are whole-table aggregates (O(n); 47 ms and 16 ms at 100k); order history is not
   paginated, so a 500-order customer costs 38 ms p95 over HTTP; both fine for this team, both listed in the
   README.
-- Mock evaluation rerun into `results/` at clean revision `9ca8f4b`: run `20261212T174346Z-7a53f0`, complete.
-  Baseline 2,388.3 est. input tokens/question, optimised 350.7 est.; provider calls 15 vs 9. Estimates only.
+- Mock evaluation run at `9ca8f4b` (`20261212T174346Z-7a53f0`) was superseded in Phase 7 after the mock-pricing
+  fix; it was never committed.
+
+## Phase 7: CI, docs, verification fixes
+
+Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`, `AGENTS.md`, `AI_NOTES.md`,
+`ai-logs/README.md`, `backend/app/core/{config,errors}.py`, `backend/app/services/ai/{assistant,evaluation}.py`,
+`backend/tests/{test_app.py,ai/test_assistant.py}`, `frontend/src/pages/BrewBuddyPage{,.test}.tsx`,
+`frontend/src/pages/TicketsPage.test.tsx`, `frontend/src/test/setup.ts`, `frontend/e2e/workflows.spec.ts`,
+`frontend/package{,-lock}.json`, `results/`, `docs/screenshots/`, `docs/evidence/after/`.
+
+- Defects found while writing docs and inspecting screenshots, each fixed with a test that fails without the fix
+  (checked by reverting): mock answers were priced from estimated tokens and charged to the daily budget
+  (`test_mock_answers_are_not_priced_or_charged_to_the_budget`); unhandled-error logs carried the raw path
+  (`test_unhandled_errors_log_route_template_and_type_only`); a discarded stale draft kept its old base
+  (`TicketsPage.test.tsx › flags a draft started from an older suggestion`). Staff details now show readable
+  latency and "no charge (offline mock)". Production refuses `LLM_DAILY_BUDGET_INR=0`.
+- `npm ci` reported 3 vulnerabilities (2 critical, 1 moderate), all in the test runner (vitest 3.2.7 via
+  tinypool and @vitest/mocker), none in the shipped bundle. Upgraded to vitest 4.1.12 (same Node 20 support);
+  added `vi.clearAllMocks()` to the test setup because Vitest 4's `restoreAllMocks` no longer clears module-mock
+  history. `npm audit`: 0 vulnerabilities. Backend dependencies were not audited (no `pip-audit` installed).
+- Prices re-checked 2026-12-12 against https://ai.google.dev/gemini-api/docs/pricing: gemini-2.5-flash-lite
+  $0.10 / $0.40 per 1M (output includes thinking), gemini-3.1-flash-lite $0.25 / $1.50; FX 92.573938 INR/USD
+  from open.er-api.com (updated Sat, 12 Dec 2026 00:02 UTC). Both match `config/model_pricing.json`.
+- Conversation screenshots switched to viewport captures (full-page capture of a scrolled chat stranded the
+  fixed rail and composer mid-image).
+- Mock evaluation rerun at clean revision `1cd67af`: run `20261212T180352Z-66c1ae`, complete. Baseline 2,388.3
+  est. input tokens/question, optimised 350.7 est.; provider calls 15 vs 9; LLM rows carry no cost.
+- CI workflow parsed locally and its evaluation step run locally into a temp dir (repo `results/` untouched).
+  It has not run on a CI host because nothing was pushed.
+- Final verification (2026-12-12), see the Ledger rows below for counts.
 
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
 |---|---|---|---|
-| Backend tests | Verified | `python -m pytest -q` → 320 passed (2026-12-12) | rerun after UI work |
-| ruff / ruff format / mypy | Verified | clean on backend + `eval/evaluation.py` | — |
+| Backend tests | Verified | `pytest` → 323 passed, 0 skipped (2026-12-12, final) | — |
+| ruff / ruff format / mypy | Verified | clean on backend + `eval/evaluation.py` (final) | — |
+| Frontend `npm ci && lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 48 passed; JS 301.16 kB / 94.92 kB gzip (final) | — |
+| Frontend dependency audit | Verified | `npm audit` → 0 vulnerabilities after vitest 4.1.12 | — |
+| Backend dependency audit | Awaiting environment | `pip-audit` not installed | run `pip-audit -r backend/requirements.txt` (candidate or CI) |
+| Playwright `npm run test:e2e` | Verified | 46 passed, 0 skipped, 0 retries (final) | — |
+| Playwright `SCREENSHOTS=1 npm run test:e2e` | Verified | 46 passed; `docs/screenshots/`, `docs/evidence/after/` regenerated | — |
+| Model prices and FX in `config/model_pricing.json` | Verified | re-checked 2026-12-12 (Phase 7) | re-check before a live run if older than 30 days |
 | KB 5 originals + 15 added, unique IDs, facts consistent | Verified | `tests/ai/test_knowledge_base_retrieval.py` | — |
 | 15 questions + matching rubric; BP question in regression tests | Verified | `test_question_set_and_rubric_match`, `test_medical_questions_get_fixed_referral_without_llm` | — |
 | Routing table (medical, mixed, order, shipping, unsupported, failure, budget) | Verified | `tests/ai/test_assistant.py` | — |
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
 | Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
-| Mock run published in `results/` | Verified | run `20261212T174346Z-7a53f0` at `9ca8f4b` (Phase 6) | — |
+| Mock run published in `results/` | Verified | run `20261212T180352Z-66c1ae` at `1cd67af` (Phase 7) | — |
 | Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
@@ -161,15 +196,29 @@ Changed: `backend/scripts/bench_100k.py` (new), `backend/scripts/bench_api.py`, 
 | Ticket N+1 / single resolution / cursor pages | Verified | `tests/test_tickets_dashboard.py` | — |
 | Dashboard counts = list totals | Verified | `test_dashboard_counts_equal_the_lists_they_link_to` | — |
 | Production config, auth, logs, probes, static serving | Verified | `tests/test_app.py` | real gateway/IdP: Awaiting environment |
-| UI redesign (section 5) | Verified | Vitest 47, Playwright 46, `docs/evidence/after/` | final screenshot rerun after mock eval (agent) |
+| UI redesign (section 5) | Verified | Vitest 48, Playwright 46, `docs/evidence/after/` | — |
 | WCAG 2.2 AA: reflow at 320 px, 44 px targets, focus, reduced motion | Verified | `e2e/responsive.spec.ts` | — |
 | WCAG 2.2 AA: screen reader and automated axe scan | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
-| CI workflow, RUNBOOK, README, AGENTS, AI_NOTES, recording script | — | — | **next** (agent) |
+| CI workflow file | Verified | `.github/workflows/ci.yml` parses; its eval step run locally | — |
+| CI run on a host | Awaiting environment | — | push the branch (candidate) |
+| RUNBOOK, README, AGENTS, ai-logs checklist, SUBMISSION (checklist, 4:45 script, live-round guide) | Verified | files written; every command and test name in them checked against the repo | — |
+| AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
+| AI_NOTES "decision I made myself" | Awaiting candidate | — | write it in your own words (candidate) |
+| AI session logs exported to `ai-logs/` | Awaiting candidate | — | export and redact (candidate) |
+| Walkthrough video | Awaiting candidate | script in `docs/SUBMISSION.md` | record and upload (candidate) |
+| Staff sign-in through a real gateway/IdP | Awaiting environment | gateway contract tested in `tests/test_app.py` | deploy behind oauth2-proxy or similar |
+| Retention, backup schedule, log retention decisions | Awaiting candidate | `docs/RUNBOOK.md` sections 4 and 6 ("Decide") | business owner |
+| Part A | Not applicable | brief: optional appendix | — |
 
 ## Next action
 
-Write `.github/workflows/ci.yml` and `docs/RUNBOOK.md`; rewrite `README.md` (remove "17 comparisons", explain
-O(log n + k), before/after screenshots, mock table from run `20261212T174346Z-7a53f0`); update `AGENTS.md`,
-`AI_NOTES.md`, `ai-logs/README.md`; add `docs/SUBMISSION.md` (checklist, 4:45 recording script, live-round
-guide); then rerun every check in section 8 and `SCREENSHOTS=1 npm run test:e2e`.
+Agent work in this brief is complete; everything left is in the Awaiting rows above. The candidate does these, in order:
+
+1. Write the AI_NOTES decision.
+2. Export and redact the logs.
+3. Optionally, run the live benchmark: `plan`, then `run --max-spend-inr`, then `grade --blind`, then `report`, and paste the table into the README.
+4. Record the video.
+5. Push and submit.
+
+If code changes after this, rerun section 8 and the mock evaluation at the new clean revision.
