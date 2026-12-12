@@ -209,17 +209,54 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
   processed 15 questions with zero failures and 15 vs 9 simulated calls. Estimated input averaged
   2,388.3 vs 349.4 tokens per question. Costs, latency, output usage and grades remain unavailable.
 
+## Phase 10 · Local release verification, 13 December 2026 IST
+
+Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, screenshots and mock results only.
+
+- **Database and cost controls.** `backend/migrations/versions/0004_operations.py` adds individual
+  charge holds and runtime state. `app/core/shared.py` shares counters, a bounded answer cache and rate
+  windows on PostgreSQL. `app/services/ai/budget.py` uses a returned row for atomic admission.
+  A six-way PostgreSQL race exposed the previous row-count error. In `SettingsPage.tsx`, a gateway
+  admin can reconcile a stale hold against verified provider charges. No automatic uncertain refunds.
+- **Support and privacy.** The ticket aggregation and CSV loader work on both engines. The PostgreSQL
+  suite runs the real dashboard, history, flags and reply endpoints with generated data. Cache checks
+  cover formatted phone numbers in requests and replies. Analytics tables have labelled keyboard
+  scrolling after axe flagged a narrow-screen failure.
+- **Backend.** With the backend virtualenv, PostgreSQL driver and a temporary PostgreSQL 16 database
+  named `brew_test` selected through `TEST_POSTGRES_URL`, ran `ruff check .`, `ruff format --check .`,
+  `mypy app baseline.py scripts` and `python -m pytest tests integration -o addopts="" -q --tb=short`.
+  All 352 passed. One Starlette TestClient warning concerns a deprecated AnyIO alias.
+- **Frontend.** In `frontend/`, ran `npm run lint`, `npm run format:check`, `npm run typecheck`,
+  `npm test`, `npm run build`, `npm run test:e2e`, then `SCREENSHOTS=1 npm run test:e2e`.
+  All exited zero. The two 58-test runs include 12 axe checks. These do not establish full WCAG compliance.
+- **Packaging and recovery.** `docker build -t daily-brew:local-final .` and
+  `BREW_ENV_FILE=/dev/null docker compose -f deploy/compose.yaml config -q` passed. An initial image
+  copied the local demo environment. The corrected image excludes it, the SQLite file and virtualenv.
+  Ran `python scripts/db.py upgrade` and `expire-runtime` in the read-only non-root image.
+  Production-mode TestClient probes returned 200 for readiness and the SPA, 401 for anonymous
+  dashboard stats and 200 for stats, Analytics and Settings with fixture gateway headers.
+  The provider key was a dummy value. No provider call or real login took place.
+  Rehearsed `deploy/backup.sh` and `pg_restore` to a separate PostgreSQL database, checking
+  a synthetic sentinel record. No host schedule, live data or external infrastructure was configured.
+- **Assignment.** `python ../eval/evaluation.py run --provider mock --results-dir "$PWD/../results"`
+  in `backend/` produced run `20261212T190524Z-a1851c` at clean `96c12aa`. Latest and archived
+  comparisons match. Both completed 15 questions with zero failures. The mean estimated input
+  was 2,388.3 versus 349.4 tokens and simulated attempts were 15 versus 9. The user chose offline
+  model calls. There is no measured saving, latency, output token count or quality score.
+  The captioned recording shows Parts B and C, the mock table and a corrected tracking mistake.
+  A role description accompanied the assignment. The assignment permits Part C in place of Part A.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
 |---|---|---|---|
-| Backend tests | Verified | `pytest` → 346 passed, 0 skipped (Phase 9) | — |
-| ruff / ruff format / mypy | Verified | clean on backend (Phase 8) | — |
-| Frontend `lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 49 passed, JS 301.97 kB / 95.14 kB gzip (Phase 9) | — |
-| Frontend dependency audit | Verified | `npm audit` → 0 vulnerabilities after vitest 4.1.12 | — |
-| Backend dependency audit | Awaiting environment | `pip-audit` not installed | run `pip-audit -r backend/requirements.txt` (candidate or CI) |
-| Playwright `npm run test:e2e` | Verified | 46 passed, 0 skipped, 0 retries (Phase 9) | — |
-| Playwright `SCREENSHOTS=1 npm run test:e2e` | Verified | 46 passed; `docs/screenshots/`, `docs/evidence/after/` regenerated | — |
+| Backend tests | Verified | 350 local + 2 PostgreSQL passed, 0 skipped (Phase 10) | — |
+| ruff / ruff format / mypy | Verified | clean on backend (Phase 10) | — |
+| Frontend `lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 50 passed, JS 304.52 kB / 95.89 kB gzip (Phase 10) | — |
+| Dependency review of current frontend lockfile | Awaiting environment | earlier review preceded axe installation | verify current release dependencies |
+| Backend dependency review | Awaiting environment | no current audit result | include PostgreSQL dependencies in release review |
+| Playwright `npm run test:e2e` | Verified | 58 passed, 0 skipped, 0 retries (Phase 10) | — |
+| Playwright `SCREENSHOTS=1 npm run test:e2e` | Verified | 58 passed, `docs/screenshots/`, `docs/evidence/after/` regenerated | — |
 | Model prices and FX in `config/model_pricing.json` | Verified | re-checked 2026-12-12 (Phase 7) | re-check before a live run if older than 30 days |
 | KB 5 originals + 15 added, unique IDs, facts consistent | Verified | `tests/ai/test_knowledge_base_retrieval.py` | — |
 | 15 questions + matching rubric; BP question in regression tests | Verified | `test_question_set_and_rubric_match`, `test_medical_questions_get_fixed_referral_without_llm` | — |
@@ -227,7 +264,7 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
 | Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
-| Mock run published in `results/` | Verified | run `20261212T184205Z-b562ec` at clean source revision `de46697` (Phase 9) | — |
+| Mock run published in `results/` | Verified | run `20261212T190524Z-a1851c` at clean source revision `96c12aa` (Phase 10) | — |
 | Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
@@ -235,17 +272,18 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 | Ticket N+1 / single resolution / cursor pages | Verified | `tests/test_tickets_dashboard.py` | — |
 | Dashboard counts = list totals | Verified | `test_dashboard_counts_equal_the_lists_they_link_to` | — |
 | Production config, auth, logs, probes, static serving | Verified | `tests/test_app.py` | real gateway/IdP: Awaiting environment |
-| UI redesign (section 5) | Verified | Vitest 49, Playwright 46, `docs/evidence/after/` | — |
+| UI redesign (section 5) | Verified | Vitest 50, Playwright 58, `docs/evidence/after/` | — |
 | WCAG 2.2 AA: reflow at 320 px, 44 px targets, focus, reduced motion | Verified | `e2e/responsive.spec.ts` | — |
-| WCAG 2.2 AA: screen reader and automated axe scan | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
+| Automated axe checks | Verified | `e2e/accessibility.spec.ts`, six pages at 375 and 1440 px | — |
+| Manual screen-reader pass | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
 | CI workflow file | Verified | `.github/workflows/ci.yml` parses; its eval step run locally | — |
 | CI run on a host | Awaiting environment | — | push the branch (candidate) |
 | RUNBOOK, README, AGENTS, ai-logs checklist, SUBMISSION (checklist, 4:45 script, live-round guide) | Verified | files written; every command and test name in them checked against the repo | — |
 | AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
-| AI_NOTES "decision I made myself" | Awaiting candidate | — | write it in your own words (candidate) |
-| AI session logs exported to `ai-logs/` | Awaiting candidate | — | export and redact (candidate) |
-| Walkthrough video | Awaiting candidate | script in `docs/SUBMISSION.md` | record and upload (candidate) |
+| AI_NOTES personal decision | Awaiting candidate | offline choice quoted | explain a real disagreement and why in your own words |
+| AI session logs exported to `ai-logs/` | Awaiting candidate | selected Codex messages only | export and redact complete sessions (candidate) |
+| Walkthrough video | Awaiting candidate | 1:39 offline captioned recording supplied separately | add live results and personal walkthrough, upload when authorised |
 | Staff sign-in through a real gateway/IdP | Awaiting environment | gateway contract tested in `tests/test_app.py` | deploy behind oauth2-proxy or similar |
 | Retention, backup schedule, log retention decisions | Awaiting candidate | `docs/RUNBOOK.md` sections 4 and 6 ("Decide") | business owner |
 | Part A | Not applicable | brief: optional appendix | — |
@@ -255,7 +293,7 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 1. Finish the required Part B evidence. Configure the provider locally, check the plan, get spend approval,
    run the paired evaluation, grade all 30 answers blind and update the README from the report.
 2. Complete the personal AI decision in AI_NOTES and export genuine, redacted session logs.
-3. Record the walkthrough with the live results and one AI correction. Verify repository access and CI before submission.
+3. Update the offline walkthrough with the live results and your own account of one AI correction. Verify repository access and CI before submission.
 4. Keep production sign-off separate. Check the outstanding environment and owner items in the ledger.
 
 Rerun checks after code changes. Keep run IDs and working tree status visible with every evaluation.

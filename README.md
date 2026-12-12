@@ -3,7 +3,7 @@
 My submission for the Gutbasket take-home. Daily Brew is a fictional D2C coffee brand.
 
 - **Part B (mandatory): Brew Buddy cost and quality comparison.** The starter `baseline.py` still runs as-is. The optimised assistant retrieves 2–3 knowledge-base entries with BM25, answers order-status, medical and off-topic questions without an LLM call, caches safe answers, records real provider usage, and has an evaluation harness that refuses to call a mock run a benchmark.
-- **Part C: the "Where is my order?" console.** FastAPI + SQLite backend and a React console. Agents search by phone, order ID or AWB, work an exception queue (delayed shipments, missing dispatch dates, missing tracking, customers chasing with several open tickets), and copy an editable suggested reply for each ticket.
+- **Part C: the "Where is my order?" console.** FastAPI and React, with SQLite for the local demo and PostgreSQL for shared state. Agents search by phone, order ID or AWB, work an exception queue (delayed shipments, missing dispatch dates, missing tracking, customers chasing with several open tickets), and copy an editable suggested reply for each ticket.
 
 Part A was not attempted.
 
@@ -118,7 +118,7 @@ The starter sends the **whole knowledge base** with every question and calls the
    - **Medical** (pregnancy, heart condition, medication…): a fixed referral to a doctor citing `kb-003`. Medical advice is the one thing that must never be improvised. If the same message also asks about an order, the order next step is appended.
    - **Off-topic or not in the KB** (nothing clears the threshold): says so and gives the support path. This is what stops "Do you have a café in Ahmedabad?" from being invented.
    - **Provider failure** and **daily budget reached**: distinct fallbacks, counted, never cached.
-3. **Caching (`cache.py`).** An in-memory LRU of successful LLM answers. The key covers the normalised question, customer tone, provider, model, prompt version, KB content hash, locale, market and retrieved IDs, so a KB or prompt change never serves a stale answer. Questions containing a phone number, order ID or email are never cached. Caching is **off during evaluation** so it cannot flatter the numbers.
+3. **Caching (`cache.py`).** Successful answers use an in-memory LRU on SQLite and a shared, bounded 15-minute cache on PostgreSQL. The key covers the normalised question, customer tone, provider, model, prompt version, KB content hash, locale, market and retrieved IDs, so a KB or prompt change never serves a stale answer. The cache skips questions and replies with recognised phone, order ID or email patterns. Caching is **off during evaluation** so it cannot flatter the numbers.
 
 Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline mock; timeout and one retry on 429/5xx; the customer message is delimited in the prompt and tag look-alikes are stripped.
 
@@ -131,7 +131,7 @@ Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline 
 
 ### Results
 
-**Offline mock rehearsal, not a benchmark.** Run `20261212T184205Z-b562ec` from clean source revision `de46697` (`results/comparison.json`, also shown on the Analytics page):
+**Offline mock rehearsal, not a benchmark.** Run `20261212T190524Z-a1851c` from clean source revision `96c12aa` (`results/comparison.json`, also shown on the Analytics page):
 
 | Version | Mean input tokens | Mean output tokens | ₹ per 1,000 questions | Mean latency | Good answers (of 15) | Provider calls |
 |---|---|---|---|---|---|---|
@@ -308,11 +308,12 @@ Counts from the final local run (see `docs/IMPLEMENTATION_STATUS.md` for dates a
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend + AI (pytest) | `cd backend && pytest` | **346 passed** |
+| Backend + AI (pytest) | `cd backend && pytest` | **350 passed** |
+| PostgreSQL 16 integration | `python -m pytest integration` in `backend/` with a disposable database | **2 passed** |
 | Backend lint and types | `ruff check . && ruff format --check . && mypy app baseline.py scripts` | clean |
-| Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **49 passed** |
+| Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **50 passed** |
 | Frontend lint, format, types, build | `npm run lint && npm run format:check && npm run typecheck && npm run build` | clean |
-| End-to-end (Playwright, real backend + browser) | `npm run test:e2e` | **46 passed**, 0 skipped, no retries |
+| End-to-end (Playwright, real backend + browser) | `npm run test:e2e` | **58 passed**, 0 skipped, no retries |
 
 - **Backend:** import (idempotent, transactional, originals preserved), deterministic generator, migrations (upgrade, downgrade, backup, restore on temp files), search by every input type, matched vs latest, shared AWBs, every reply template, delay boundaries (exactly 7 days vs 7 days plus 1 minute; SQL and Python agree), unknown dispatch dates, keyset pages, dashboard counts equal list totals, index usage, auth roles, production refusal, privacy of logs.
 - **Brew Buddy:** KB loading, BM25 and Hinglish retrieval, thresholds, intent edge cases ("delivery" is not "liver"), every route, cache keys and privacy, provider adapters with mocked HTTP (usage parsing, missing usage, retry, timeout, key never logged), pricing, budget, the baseline, and the evaluation harness.
@@ -321,7 +322,9 @@ Counts from the final local run (see `docs/IMPLEMENTATION_STATUS.md` for dates a
 
 E2E uses your installed Google Chrome by default; for Playwright's bundled browser run `npx playwright install chromium` and set `E2E_BROWSER_CHANNEL=chromium`. It starts its own backend on a throwaway SQLite file with the mock provider, so it never touches your data or spends money. `SCREENSHOTS=1 npm run test:e2e` regenerates the screenshots.
 
-**CI.** `.github/workflows/ci.yml` runs all of the above plus an offline mock evaluation (written to a temp directory) on every push and pull request.
+**PostgreSQL checks.** Install `requirements-dev.txt` and `requirements-postgres.txt` in the backend virtual environment. Set `TEST_POSTGRES_URL` to a disposable PostgreSQL database named `brew_test` using the `postgresql+psycopg` scheme. Each integration test creates and removes its own schema. The default pytest suite runs independently of PostgreSQL.
+
+**CI.** `.github/workflows/ci.yml` defines the suites above, an offline mock evaluation in a temporary directory, and a container build with packaging checks. It targets pushes to main and master and pull requests. Hosted execution is pending.
 
 ---
 
@@ -341,7 +344,7 @@ daily-brew-support/
 ├── .github/workflows/ci.yml
 ├── backend/
 │   ├── baseline.py           # the starter code, kept
-│   ├── migrations/           # Alembic: 0001 initial, 0002 shipped_at, 0003 chat spend
+│   ├── migrations/           # Alembic: 0001 initial, 0002 shipped_at, 0003 chat spend, 0004 holds and runtime
 │   ├── app/
 │   │   ├── api/routes/       # HTTP only
 │   │   ├── core/             # settings, auth, logging, errors, rate limit, metrics
@@ -376,9 +379,9 @@ daily-brew-support/
 - **No live benchmark and no human grades yet** (see Part B).
 - BM25 sometimes adds a weakly related third entry (for example caffeine for the leaking-bottle question). The prompt tells the model to use only relevant facts, but it costs tokens.
 - Intent detection is rule-based: easy to reason about, but it will miss phrasings it has never seen.
-- The database stores daily live chat spend and reservations across restarts. Set a provider-side limit as a backstop. The answer cache, rate limits and metrics are in process memory: per worker, reset on restart. Run one worker (see `docs/RUNBOOK.md`).
+- The database stores daily live chat spend and reservations across restarts. Set a provider-side limit as a backstop. PostgreSQL shares the rate limits, cache and metrics. Use one worker on SQLite. Provider concurrency remains per worker. Gateway admins can reconcile current-day holds after 30 minutes using confirmed charges in Settings (see `docs/RUNBOOK.md`).
 - Dashboard aggregates are O(n) and counting orders grows with customer history (see the 1 lakh section).
-- Accessibility is checked automatically for reflow, target size, focus and reduced motion; no screen-reader pass or automated axe scan has been done yet.
+- Automated checks cover reflow, target size, focus, reduced motion and axe rules on six pages at 375 and 1440 px. A manual screen-reader pass remains outstanding.
 
 ## What I'd do with another week
 
@@ -387,17 +390,22 @@ daily-brew-support/
 3. Hybrid retrieval (small embeddings next to BM25) for paraphrases and Hinglish.
 4. Ticket actions in the tool (mark replied or closed) and a record of which suggested replies agents edit heavily.
 5. Courier tracking webhooks to fill dispatch and delivery dates.
-6. Postgres, a shared store for rate limits, and a container image.
+6. Load-test PostgreSQL at the expected staff concurrency and measure contention on the shared counters.
 
 ## Security, privacy and production
 
+**Local verification only.** The [release runbook](docs/RUNBOOK.md) covers the read-only container,
+PostgreSQL migration, backups, restore drills, expiry job and charge review. The local container test
+used a temporary database, fake gateway identities and no provider traffic. A real staff gateway,
+operator-approved retention and recovery settings, dependency review and hosted checks remain open.
+
 - Keys are read from the environment or the git-ignored `backend/.env`, held as `SecretStr`, sent in headers (never URLs), never logged and never sent to the browser.
 - Logs record route templates (`/api/orders/{order_id}`), never paths, query strings or chat text; uvicorn's access log is disabled because it prints query strings.
-- Staff sign in through an identity-aware proxy; agents and admins have separate permissions; Settings, metrics and evaluation are admin-only.
+- Production requires an identity-aware sign-in proxy. Agents and admins have separate permissions. Settings, metrics and evaluation are admin-only.
 - `APP_ENV=production` refuses to start with any demo convenience still on (mock provider, auto-seed, auto-migrate, pinned clock, open auth, no spend ceiling, wildcard CORS).
 - Paid evaluation is CLI-only and needs an explicit spend limit.
 - Operations (release, migrations, backup and restore, per-process limits, retention decisions) are in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 
 ## How I worked with AI
 
-I used an AI coding agent throughout. `AGENTS.md` holds the project context and rules it worked under. `AI_NOTES.md` lists real cases where it got things wrong, how each was caught, and the regression test that now guards it. Session logs go in `ai-logs/`.
+I used an AI coding agent throughout. `AGENTS.md` holds the project context and rules it worked under. `AI_NOTES.md` lists real cases where it got things wrong, how each was caught, and the regression test that now guards it. The [session excerpt](ai-logs/2026-12-13-codex-excerpt.md) covers the final review. Full exports and the candidate’s own decision rationale remain outstanding.
