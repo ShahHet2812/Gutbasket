@@ -52,8 +52,17 @@ function usageLine(meta: ChatResponse) {
       : `${formatNumber(meta.input_tokens)} in / ${formatNumber(meta.output_tokens)} out tokens${
           meta.usage_source === 'estimated' ? ' (estimated)' : ''
         }`
-  const cost = meta.cost_inr === null ? '' : ` · ₹${meta.cost_inr.toFixed(4)}`
-  return `${tokens} · ${meta.latency_s}s${cost}`
+  const latency =
+    meta.latency_s < 1
+      ? `${Math.max(1, Math.round(meta.latency_s * 1000))} ms`
+      : `${meta.latency_s.toFixed(1)} s`
+  const cost =
+    meta.cost_inr !== null
+      ? `₹${meta.cost_inr.toFixed(4)}`
+      : meta.usage_source === 'estimated'
+        ? 'no charge (offline mock)'
+        : 'cost unavailable'
+  return `${tokens} · ${latency} · ${cost}`
 }
 
 function AnswerDetails({ meta }: { meta: ChatResponse }) {

@@ -7,5 +7,7 @@ window.scrollTo = () => {}
 
 afterEach(() => {
   cleanup()
+  // Since Vitest 4, restoreAllMocks only restores spies; module-mock call history needs clearing too.
+  vi.clearAllMocks()
   vi.restoreAllMocks()
 })

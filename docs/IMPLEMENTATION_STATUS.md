@@ -111,6 +111,36 @@ Changed: `frontend/src/{index.css,App.tsx,types/api.ts,services/api.ts,hooks/que
   broke mid-word in mono; "Open tickets" used a warning edge although it is routine work.
 - Not done: automated axe scan (no new dependency added); manual screen-reader pass (Awaiting candidate).
 
+## Phase 6: benchmarks and evaluation artefacts
+
+Changed: `backend/scripts/bench_100k.py` (new), `backend/scripts/bench_api.py`, `docs/evidence/after/`,
+`results/` (mock rerun), `.gitignore`, `backend/.env.example`.
+
+- 100k run: `cd backend && TMPDIR=$PWD/.bench-tmp .venv/bin/python scripts/bench_100k.py --json
+  ../docs/evidence/after/bench_100k.json` (temp dir removed afterwards). Throwaway DB: 100,000 orders, 20,000
+  tickets, seed 7, built in 1.9 s, 44 MB, SQLite 3.45.1, Linux x86_64, 30 timed repeats after 3 warm-ups.
+  Skew: one 500-order customer, 50 customers with 50 orders, 771 created_at ties, shared AWBs, 130 shipped
+  without dispatch date, 58 shipped without AWB, misses for phone and order ID.
+- Repository layer (one SQL statement each), median / p95 ms: 500-order history 2.55 / 3.17; typical history
+  0.22 / 0.25; phone miss 0.20; order ID hit 0.19; AWB 0.23; delayed first page 0.38, after 2,000 rows 0.65;
+  open tickets first page 0.31, after 2,000 rows 0.59; latest order for 25 phones 0.75; needing-attention count
+  2.95; customers with multiple open tickets 2.78.
+- HTTP (TestClient, includes serialisation), median / p95 ms: search 500-order customer 10.74 / 38.03; typical
+  2.12; miss 1.74; order ID 1.89; shared AWB 2.11; delayed page 2.90 → 3.80 after 2,000 rows; tickets page
+  3.70 → 3.89; suggested reply 2.01; dashboard stats 15.84; analytics 47.34; multiple-open 8.80.
+- Plans (embedded in the JSON): every hot path is an index SEARCH. Two temp B-trees remain: AWB lookup sorts
+  its (small) match set; latest-order-per-phone sorts the right part of ORDER BY per phone.
+- Fixture API, before (`6e76533`) → after, median ms (queries): stats 2.46 (7) → 2.84 (8, adds the dispatch-
+  unknown count); phone search 1.56 → 2.44; DB10231 1.69 → 1.88; AWB 1.68 → 1.91; miss 1.13 → 2.06; delayed
+  1.80 → 3.12; tickets 2.75 → 3.36; suggested reply 1.91 (4) → 2.11 (3); multiple-open 2.66 → 2.92;
+  analytics 2.47 → 2.74. Every route is 0.2–1.3 ms slower on 1,000 rows (auth, metrics and the extra fields);
+  query counts unchanged except the two noted.
+- Risks: analytics and stats are whole-table aggregates (O(n); 47 ms and 16 ms at 100k); order history is not
+  paginated, so a 500-order customer costs 38 ms p95 over HTTP; both fine for this team, both listed in the
+  README.
+- Mock evaluation rerun into `results/` at clean revision `9ca8f4b`: run `20261212T174346Z-7a53f0`, complete.
+  Baseline 2,388.3 est. input tokens/question, optimised 350.7 est.; provider calls 15 vs 9. Estimates only.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
@@ -122,7 +152,8 @@ Changed: `frontend/src/{index.css,App.tsx,types/api.ts,services/api.ts,hooks/que
 | Routing table (medical, mixed, order, shipping, unsupported, failure, budget) | Verified | `tests/ai/test_assistant.py` | — |
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
-| Mock rehearsal in isolated dir | Verified | command in Phase 2 | rerun into `results/` after final commit (agent) |
+| Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
+| Mock run published in `results/` | Verified | run `20261212T174346Z-7a53f0` at `9ca8f4b` (Phase 6) | — |
 | Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
@@ -131,12 +162,14 @@ Changed: `frontend/src/{index.css,App.tsx,types/api.ts,services/api.ts,hooks/que
 | Dashboard counts = list totals | Verified | `test_dashboard_counts_equal_the_lists_they_link_to` | — |
 | Production config, auth, logs, probes, static serving | Verified | `tests/test_app.py` | real gateway/IdP: Awaiting environment |
 | UI redesign (section 5) | Verified | Vitest 47, Playwright 46, `docs/evidence/after/` | final screenshot rerun after mock eval (agent) |
-| WCAG 2.2 AA | Partly verified | reflow at 320 px, 44 px targets, focus, reduced motion in `e2e/responsive.spec.ts` | screen-reader + axe pass (candidate) |
-| 100k benchmark, explain plans, after timings | — | — | **next** (agent) |
-| CI workflow, RUNBOOK, README, AGENTS, AI_NOTES, recording script | — | — | after benchmark (agent) |
+| WCAG 2.2 AA: reflow at 320 px, 44 px targets, focus, reduced motion | Verified | `e2e/responsive.spec.ts` | — |
+| WCAG 2.2 AA: screen reader and automated axe scan | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
+| 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
+| CI workflow, RUNBOOK, README, AGENTS, AI_NOTES, recording script | — | — | **next** (agent) |
 
 ## Next action
 
-Write `backend/scripts/bench_100k.py` (temp DB, skewed phones, misses, ties; DB vs HTTP timings separately;
-median/p95; query counts), run it plus `scripts/bench_api.py` and `scripts/explain_queries.py` into
-`docs/evidence/after/`; then CI + docs.
+Write `.github/workflows/ci.yml` and `docs/RUNBOOK.md`; rewrite `README.md` (remove "17 comparisons", explain
+O(log n + k), before/after screenshots, mock table from run `20261212T174346Z-7a53f0`); update `AGENTS.md`,
+`AI_NOTES.md`, `ai-logs/README.md`; add `docs/SUBMISSION.md` (checklist, 4:45 recording script, live-round
+guide); then rerun every check in section 8 and `SCREENSHOTS=1 npm run test:e2e`.

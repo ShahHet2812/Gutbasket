@@ -261,6 +261,15 @@ def test_daily_budget_stops_paid_calls(settings: Settings) -> None:
     assert len(fake.calls) == 1
 
 
+def test_mock_answers_are_not_priced_or_charged_to_the_budget(settings: Settings) -> None:
+    bot = build_test_assistant(settings)  # offline mock provider, estimated usage
+    bot.spend_guard = SpendGuard(daily_budget_inr=5.0, clock=lambda: datetime(2026, 11, 27, 12))
+    result = bot.answer("How do I make cold brew at home?")
+    assert result.llm_called and result.usage_source == "estimated"
+    assert result.cost_usd is None and result.cost_inr is None
+    assert bot.spend_guard.spent_today_inr == 0.0
+
+
 def test_spend_guard_resets_on_the_next_india_day() -> None:
     moment = [datetime(2026, 11, 27, 23, 59)]
     guard = SpendGuard(daily_budget_inr=1.0, clock=lambda: moment[0])

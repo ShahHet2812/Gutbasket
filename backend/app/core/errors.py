@@ -75,10 +75,9 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
-        # Type only, no message or traceback text: messages can carry customer input.
-        logger.error(
-            "unhandled_error", extra={"path": request.url.path, "error_type": type(exc).__name__}
-        )
+        # Route template and type only: paths, messages and tracebacks can carry customer input.
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        logger.error("unhandled_error", extra={"route": route, "error_type": type(exc).__name__})
         return JSONResponse(
             status_code=500, content=_error_body("internal_error", "Something went wrong")
         )

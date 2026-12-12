@@ -341,7 +341,12 @@ class BrewBuddy:
                 started,
             )
 
-        usd, inr = self._cost(response.input_tokens, response.output_tokens)
+        # Only provider-reported usage is priced: mock estimates cost nothing and prove nothing.
+        usd, inr = (
+            self._cost(response.input_tokens, response.output_tokens)
+            if response.usage_source == "provider"
+            else (None, None)
+        )
         if self.spend_guard is not None and inr is not None:
             self.spend_guard.record(inr)
         result = replace(

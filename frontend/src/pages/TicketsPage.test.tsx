@@ -116,9 +116,17 @@ describe('Reading pane and reply', () => {
       'daily-brew:reply-draft:T501',
       JSON.stringify({ text: 'My older draft', base: 'Hi Asha, your order is packed.' }),
     )
-    renderWithProviders(<TicketsPage />, { route: '/tickets?ticket=T501' })
-    expect(await editor()).toHaveValue('My older draft')
+    const { user } = renderWithProviders(<TicketsPage />, { route: '/tickets?ticket=T501' })
+    const box = await editor()
+    expect(box).toHaveValue('My older draft')
     expect(screen.getByText(/The order changed after this draft was started/)).toBeInTheDocument()
+
+    // After discarding, a new edit starts from the current suggestion, not the old one.
+    await user.click(screen.getByRole('button', { name: 'Reset to suggestion' }))
+    await user.click(screen.getByRole('button', { name: 'Discard edits' }))
+    await user.type(box, ' Thanks!')
+    expect(screen.queryByText(/The order changed after this draft was started/)).not.toBeInTheDocument()
+    expect(readDraft('T501')?.base).toBe(reply.reply)
   })
 
   it('reports a copy only after the clipboard write resolves', async () => {

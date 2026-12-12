@@ -1,5 +1,6 @@
 import json
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -133,6 +134,7 @@ def test_safe_production_configuration_starts() -> None:
         ({"auth_mode": "none"}, "AUTH_MODE"),
         ({"auth_gateway_secret": " "}, "AUTH_GATEWAY_SECRET"),
         ({"cors_origins": ["*"]}, "CORS_ORIGINS"),
+        ({"llm_daily_budget_inr": 0}, "LLM_DAILY_BUDGET_INR"),
     ],
 )
 def test_production_rejects_unsafe_configuration(override: dict, problem: str) -> None:
@@ -227,6 +229,31 @@ def test_request_logs_record_route_templates_not_customer_data(
     assert "9876500011" not in text and "DB10231" not in text
     routes = [json.loads(line).get("route") for line in lines if '"request"' in line]
     assert "/api/orders/search" in routes and "/api/orders/{order_id}/history" in routes
+
+
+@pytest.fixture
+def failing_client(settings) -> Iterator[TestClient]:
+    # Built in a fixture: create_app reconfigures logging, which would drop caplog's handler.
+    app = create_app(settings, clock=fixed_clock(NOW), assistant=build_test_assistant(settings))
+
+    def explode(order_id: str) -> None:
+        raise RuntimeError(f"customer 9876500011 on {order_id}")
+
+    app.add_api_route("/api/boom/{order_id}", explode)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        yield c
+
+
+def test_unhandled_errors_log_route_template_and_type_only(
+    failing_client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.ERROR, logger="app"):
+        assert failing_client.get("/api/boom/DB10231").status_code == 500
+    text = "\n".join(JsonFormatter().format(r) for r in caplog.records)
+    assert "9876500011" not in text and "DB10231" not in text
+    errors = [json.loads(line) for line in text.splitlines() if "unhandled_error" in line]
+    assert errors and errors[0]["route"] == "/api/boom/{order_id}"
+    assert errors[0]["error_type"] == "RuntimeError"
 
 
 def test_uvicorn_access_log_is_disabled(client: TestClient) -> None:

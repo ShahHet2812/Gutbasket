@@ -104,10 +104,11 @@ test('Workflow 3: Brew Buddy answers from the KB and hands order questions to su
 
   if (process.env.SCREENSHOTS) {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/evidence/after')
+    // Viewport shots: a full-page capture of a scrolled chat strands the fixed rail and composer mid-image.
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.screenshot({ path: `${dir}/brew-buddy-conversation-1440.png`, fullPage: true })
+    await page.screenshot({ path: `${dir}/brew-buddy-conversation-1440.png` })
     await page.setViewportSize({ width: 375, height: 812 })
-    await page.screenshot({ path: `${dir}/brew-buddy-conversation-375.png`, fullPage: true })
+    await page.screenshot({ path: `${dir}/brew-buddy-conversation-375.png` })
   }
 })
 

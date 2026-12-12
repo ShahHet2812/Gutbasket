@@ -183,7 +183,11 @@ def _baseline_row(
         }  # fmt: skip
     latency = time.perf_counter() - started
     response = provider.last
-    usd, inr = _cost(pricing, provider.model, out["input_tokens"], out["output_tokens"])
+    usd, inr = (
+        _cost(pricing, provider.model, out["input_tokens"], out["output_tokens"])
+        if out["usage_source"] == "provider"
+        else (None, None)
+    )
     return {
         "id": i, "question": question, "route": "llm", "sources": [], "answer": out["answer"],
         "error": None, "llm_called": True, "skipped": False, "cached": False,

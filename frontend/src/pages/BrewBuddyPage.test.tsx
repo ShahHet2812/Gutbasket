@@ -31,8 +31,22 @@ describe('BrewBuddyPage', () => {
     const details = screen.getByText('How this answer was produced').closest('details')!
     expect(details).not.toHaveAttribute('open')
     expect(within(details).getByRole('list', { name: 'Knowledge base sources' })).toHaveTextContent('kb-002')
-    expect(within(details).getByText(/420 in \/ 40 out tokens \(estimated\)/)).toBeInTheDocument()
+    expect(within(details).getByText(/420 in \/ 40 out tokens \(estimated\)/)).toHaveTextContent(
+      /· 10 ms · no charge \(offline mock\)$/,
+    )
     expect(composer()).toHaveValue('')
+  })
+
+  it('shows measured provider cost and readable latency', async () => {
+    mocked.chat.mockResolvedValue({
+      ...chatAnswer,
+      usage_source: 'provider',
+      latency_s: 1.234,
+      cost_inr: 0.0123,
+    })
+    const { user } = renderWithProviders(<BrewBuddyPage />)
+    await user.type(composer(), 'How do I make cold brew at home?{Enter}')
+    expect(await screen.findByText('420 in / 40 out tokens · 1.2 s · ₹0.0123')).toBeInTheDocument()
   })
 
   it('Enter sends and Shift+Enter inserts a new line', async () => {

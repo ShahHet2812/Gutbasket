@@ -118,6 +118,8 @@ class Settings(BaseSettings):
             problems.append("DATABASE_URL points at the local demo database")
         if any(origin == "*" for origin in self.cors_origins):
             problems.append("CORS_ORIGINS contains '*'")
+        if self.llm_daily_budget_inr <= 0:
+            problems.append("LLM_DAILY_BUDGET_INR=0 (no spend ceiling)")
         return problems
 
 
