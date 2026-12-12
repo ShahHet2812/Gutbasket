@@ -97,6 +97,22 @@ def test_suggested_reply_api_uses_latest_order(
     assert order_id in body["reply"]
 
 
+def test_delay_states_add_agent_warnings_not_customer_text() -> None:
+    delayed = build_reply(make("shipped", "BlueDart", "BD1"), "Asha R", "delayed")
+    unknown = build_reply(make("shipped", "BlueDart", "BD1"), "Asha R", "dispatch_unknown")
+    on_time = build_reply(make("shipped", "BlueDart", "BD1"), "Asha R", "in_transit")
+    assert any("more than 7 days" in w for w in delayed.warnings)
+    assert any("No dispatch date" in w for w in unknown.warnings)
+    assert on_time.warnings == []
+    assert delayed.text == on_time.text  # the customer draft does not change
+
+
+def test_suggested_reply_warns_when_dispatch_date_is_missing(client: TestClient) -> None:
+    body = client.get("/api/tickets/T608/suggested-reply").json()  # DB20005: no dispatch date
+    assert any("No dispatch date" in w for w in body["warnings"])
+    assert body["latest_order"]["delay_state"] == "dispatch_unknown"
+
+
 def test_suggested_reply_for_customer_without_orders(client: TestClient) -> None:
     body = client.get("/api/tickets/T606/suggested-reply").json()
     assert body["reply_type"] == "no_order"

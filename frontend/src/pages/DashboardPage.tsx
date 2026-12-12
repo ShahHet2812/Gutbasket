@@ -1,57 +1,57 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  MessageSquareWarning,
-  Package,
-  Search,
-  TicketCheck,
-  Truck,
-  Users,
-} from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowRight, Search } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { DelayedBadge, MultiTicketBadge, StatusBadge } from '../components/badges'
+import { DelayBadge, MultiTicketBadge } from '../components/badges'
 import { Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, PageHeader } from '../components/ui'
+import { inputStyles } from '../components/styles'
+import { useDashboardStats, useFlaggedOrders, useMultipleOpen } from '../hooks/queries'
 import { cx } from '../utils/cx'
-import { useDashboardStats, useDelayedOrders, useMultipleOpen } from '../hooks/queries'
-import { formatDate, formatDateTime, formatNumber, formatPhone } from '../utils/format'
+import { formatDateTime, formatNumber, formatPhone, plural } from '../utils/format'
 
-function StatCard({
+function AttentionCard({
   label,
   value,
-  icon,
-  tone = 'neutral',
-  hint,
+  detail,
   to,
+  tone = 'neutral',
 }: {
   label: string
   value: number
-  icon: ReactNode
-  tone?: 'neutral' | 'warning'
-  hint?: string
+  detail: string
   to: string
+  /** Edge colour when the count is non-zero; routine work stays neutral. */
+  tone?: 'error' | 'warn' | 'neutral'
 }) {
-  return (
-    <Link
-      to={to}
-      className="group rounded-xl border border-ink-200 bg-white p-5 shadow-sm shadow-ink-900/5 transition hover:border-brew-300"
-    >
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-ink-500">{label}</p>
-        <span
-          className={cx(
-            'rounded-lg p-2',
-            tone === 'warning' ? 'bg-red-50 text-red-600' : 'bg-brew-50 text-brew-700',
-          )}
-        >
-          {icon}
-        </span>
-      </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-ink-900" data-testid={`stat-${label}`}>
+  const flagged = value > 0
+  const className = cx(
+    'group flex flex-col rounded-xl border bg-surface p-4 transition-colors hover:bg-sunken',
+    flagged && tone === 'error' ? 'border-error/40 border-l-4 border-l-error' : 'border-line',
+    flagged && tone === 'warn' && 'border-l-4 border-l-warn',
+  )
+  const body = (
+    <>
+      <span className="text-sm font-semibold text-ink">{label}</span>
+      <span
+        className="mt-1 font-serif text-[2rem] leading-tight text-espresso tabular-nums"
+        data-testid={`stat-${label}`}
+      >
         {formatNumber(value)}
-      </p>
-      {hint && <p className="mt-1 text-xs text-ink-500">{hint}</p>}
+      </span>
+      <span className="mt-1 flex-1 text-xs text-muted">{detail}</span>
+      <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:underline">
+        {flagged ? 'Open list' : 'View'} <ArrowRight className="size-4" aria-hidden />
+      </span>
+    </>
+  )
+  // Same-page targets need a native anchor so the browser scrolls to them.
+  return to.startsWith('#') ? (
+    <a href={to} className={className}>
+      {body}
+    </a>
+  ) : (
+    <Link to={to} className={className}>
+      {body}
     </Link>
   )
 }
@@ -73,7 +73,7 @@ function QuickSearch() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Phone, order ID or AWB"
-        className="w-full min-w-0 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm placeholder:text-ink-400 sm:w-64"
+        className={cx(inputStyles, 'sm:w-72')}
       />
       <Button type="submit">
         <Search className="size-4" aria-hidden /> Search
@@ -82,159 +82,195 @@ function QuickSearch() {
   )
 }
 
+function DelayedQueue() {
+  const delayed = useFlaggedOrders('delayed', 5)
+  const items = delayed.data?.pages[0]?.items ?? []
+  const total = delayed.data?.pages[0]?.total ?? 0
+  return (
+    <Card as="section" aria-labelledby="delayed-heading">
+      <CardHeader
+        id="delayed-heading"
+        title="Delayed shipments"
+        description="Longest since dispatch first"
+        action={
+          total > items.length ? (
+            <Link to="/orders?view=delayed" className="text-sm font-semibold text-primary underline">
+              All {formatNumber(total)}
+            </Link>
+          ) : undefined
+        }
+      />
+      {delayed.isPending && <LoadingState />}
+      {delayed.isError && (
+        <div className="p-4">
+          <ErrorState message={delayed.error.message} onRetry={() => delayed.refetch()} />
+        </div>
+      )}
+      {delayed.isSuccess && items.length === 0 && (
+        <EmptyState
+          title="No delayed shipments"
+          description="Every dispatched order is within the threshold."
+        />
+      )}
+      {items.length > 0 && (
+        <ul className="divide-y divide-line" data-testid="delayed-list">
+          {items.map((o) => (
+            <li key={o.order_id}>
+              <Link
+                to={`/orders?q=${o.order_id}&type=order_id`}
+                className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-sunken sm:px-5"
+              >
+                <span className="min-w-0">
+                  <span className="block font-mono text-sm font-semibold">{o.order_id}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {o.customer_name} · {o.courier ?? 'No courier'}
+                  </span>
+                </span>
+                <DelayBadge order={o} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function RepeatChasers() {
+  const multi = useMultipleOpen(1, 5)
+  return (
+    <Card as="section" aria-labelledby="repeat-chasers" id="repeat-chasers-section">
+      <CardHeader
+        id="repeat-chasers"
+        title="Customers chasing more than once"
+        description="More than one open ticket: reply once, then close the duplicates"
+      />
+      {multi.isPending && <LoadingState />}
+      {multi.isError && (
+        <div className="p-4">
+          <ErrorState message={multi.error.message} onRetry={() => multi.refetch()} />
+        </div>
+      )}
+      {multi.data && multi.data.items.length === 0 && (
+        <EmptyState title="No repeat chasers" description="No customer has more than one open ticket." />
+      )}
+      {multi.data && multi.data.items.length > 0 && (
+        <>
+          <ul className="divide-y divide-line">
+            {multi.data.items.map((c) => (
+              <li key={c.customer_phone}>
+                <Link
+                  to={`/tickets?phone=${c.customer_phone}`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-sunken sm:px-5"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">
+                      {c.customer_name ?? 'Unknown customer'}
+                    </span>
+                    <span className="block text-xs text-muted tabular-nums">
+                      {formatPhone(c.customer_phone)} · last {formatDateTime(c.last_ticket_at)}
+                    </span>
+                  </span>
+                  <MultiTicketBadge count={c.open_ticket_count} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {multi.data.total > multi.data.items.length && (
+            <p className="border-t border-line px-4 py-3 text-xs text-muted sm:px-5">
+              Showing {multi.data.items.length} of {formatNumber(multi.data.total)} customers, most open
+              tickets first.
+            </p>
+          )}
+        </>
+      )}
+    </Card>
+  )
+}
+
 export function DashboardPage() {
   const stats = useDashboardStats()
-  const delayed = useDelayedOrders(1, 5)
-  const multi = useMultipleOpen(1, 5)
+  const s = stats.data
 
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        title="What needs attention?"
         description={
-          stats.data
-            ? `Live figures from the order database, as of ${formatDateTime(stats.data.as_of)}.`
-            : 'Live figures from the order database.'
+          s ? (
+            <>
+              Snapshot as of{' '}
+              <time dateTime={s.as_of} className="tabular-nums">
+                {formatDateTime(s.as_of)}
+              </time>
+              . {plural(s.orders_requiring_attention, 'order')} need action; each count opens its list.
+            </>
+          ) : (
+            'Live counts from the order and ticket database.'
+          )
         }
         actions={<QuickSearch />}
       />
 
       {stats.isPending && <LoadingState label="Loading metrics…" />}
       {stats.isError && <ErrorState message={stats.error.message} onRetry={() => stats.refetch()} />}
-      {stats.data && (
-        <section aria-label="Key metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <StatCard
-            label="Total orders"
-            value={stats.data.total_orders}
-            icon={<Package className="size-4" />}
-            to="/analytics"
-          />
-          <StatCard
-            label="Orders shipped"
-            value={stats.data.orders_shipped}
-            icon={<Truck className="size-4" />}
-            hint={`${stats.data.orders_packed} packed, awaiting dispatch`}
-            to="/analytics"
-          />
-          <StatCard
-            label="Orders delivered"
-            value={stats.data.orders_delivered}
-            icon={<CheckCircle2 className="size-4" />}
-            to="/analytics"
-          />
-          <StatCard
-            label="Orders requiring attention"
-            value={stats.data.orders_requiring_attention}
-            icon={<AlertTriangle className="size-4" />}
-            tone="warning"
-            hint={`${stats.data.delayed_shipments} shipped > 7 days ago · ${stats.data.shipped_missing_tracking} missing tracking`}
-            to="/orders"
-          />
-          <StatCard
-            label="Open tickets"
-            value={stats.data.open_tickets}
-            icon={<TicketCheck className="size-4" />}
-            to="/tickets"
-          />
-          <StatCard
-            label="Customers with multiple open tickets"
-            value={stats.data.customers_with_multiple_open_tickets}
-            icon={<Users className="size-4" />}
-            tone="warning"
-            to="/tickets"
-          />
-        </section>
+      {s && (
+        <>
+          <section
+            aria-label="Needs attention"
+            className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 desk:grid-cols-5"
+          >
+            <AttentionCard
+              label="Delayed shipments"
+              value={s.delayed_shipments}
+              detail={`Dispatched more than ${s.delayed_threshold_days} days ago, not delivered`}
+              to="/orders?view=delayed"
+              tone="error"
+            />
+            <AttentionCard
+              label="Dispatch date unavailable"
+              value={s.dispatch_date_unavailable}
+              detail="Shipped with no dispatch date, so a delay cannot be confirmed"
+              to="/orders?view=dispatch-unknown"
+              tone="warn"
+            />
+            <AttentionCard
+              label="Shipped without tracking"
+              value={s.shipped_missing_tracking}
+              detail="No courier or AWB on record"
+              to="/orders?view=missing-tracking"
+              tone="warn"
+            />
+            <AttentionCard
+              label="Open tickets"
+              value={s.open_tickets}
+              detail="Newest first in the ticket queue"
+              to="/tickets"
+            />
+            <AttentionCard
+              label="Customers with multiple open tickets"
+              value={s.customers_with_multiple_open_tickets}
+              detail="Likely chasing the same order"
+              to="#repeat-chasers-section"
+              tone="warn"
+            />
+          </section>
+
+          <p className="mt-4 text-sm text-muted tabular-nums">
+            Order book: {formatNumber(s.total_orders)} orders · {formatNumber(s.orders_packed)} packed ·{' '}
+            {formatNumber(s.orders_shipped)} shipped · {formatNumber(s.orders_delivered)} delivered ·{' '}
+            {formatNumber(s.orders_returned)} returned.{' '}
+            <Link to="/analytics" className="font-semibold text-primary underline">
+              Breakdowns in Analytics
+            </Link>
+          </p>
+        </>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card as="section">
-          <CardHeader
-            title="Delayed shipments"
-            description="Shipped more than 7 days ago and still not delivered"
-            icon={<AlertTriangle className="size-4" />}
-            action={
-              <Link to="/orders" className="text-sm font-medium text-brew-700 hover:underline">
-                View all
-              </Link>
-            }
-          />
-          {delayed.isPending && <LoadingState />}
-          {delayed.isError && (
-            <div className="p-4">
-              <ErrorState message={delayed.error.message} onRetry={() => delayed.refetch()} />
-            </div>
-          )}
-          {delayed.data && delayed.data.items.length === 0 && (
-            <EmptyState title="No delayed shipments" description="Every shipped order is within 7 days." />
-          )}
-          {delayed.data && delayed.data.items.length > 0 && (
-            <ul className="divide-y divide-ink-100" data-testid="delayed-list">
-              {delayed.data.items.map((o) => (
-                <li key={o.order_id}>
-                  <Link
-                    to={`/orders?q=${o.order_id}`}
-                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-ink-50"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono text-sm font-medium text-ink-900">{o.order_id}</p>
-                      <p className="truncate text-xs text-ink-500">
-                        {o.customer_name} · {o.courier ?? 'No courier'} · ordered {formatDate(o.created_at)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <StatusBadge status={o.status} />
-                      <DelayedBadge days={o.days_since_created} />
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card as="section">
-          <CardHeader
-            title="Customers with multiple open tickets"
-            description="Likely chasing the same issue; prioritise these"
-            icon={<MessageSquareWarning className="size-4" />}
-            action={
-              <Link to="/tickets" className="text-sm font-medium text-brew-700 hover:underline">
-                Open tickets
-              </Link>
-            }
-          />
-          {multi.isPending && <LoadingState />}
-          {multi.isError && (
-            <div className="p-4">
-              <ErrorState message={multi.error.message} onRetry={() => multi.refetch()} />
-            </div>
-          )}
-          {multi.data && multi.data.items.length === 0 && (
-            <EmptyState title="No repeat chasers" description="No customer has more than one open ticket." />
-          )}
-          {multi.data && multi.data.items.length > 0 && (
-            <ul className="divide-y divide-ink-100">
-              {multi.data.items.map((c) => (
-                <li key={c.customer_phone}>
-                  <Link
-                    to={`/orders?q=${c.customer_phone}`}
-                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-ink-50"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-ink-900">
-                        {c.customer_name ?? 'Unknown customer'}
-                      </p>
-                      <p className="text-xs text-ink-500">
-                        {formatPhone(c.customer_phone)} · {c.ticket_ids.join(', ')}
-                      </p>
-                    </div>
-                    <MultiTicketBadge count={c.open_ticket_count} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+      <h2 className="mt-8 mb-3 text-xl text-espresso">Exception queue</h2>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <DelayedQueue />
+        <RepeatChasers />
       </div>
     </>
   )

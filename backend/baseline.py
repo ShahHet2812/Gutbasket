@@ -4,15 +4,15 @@
 #   - indentation/formatting restored (the PDF copy lost it);
 #   - paths resolved from the repo root so it runs from any working directory;
 #   - call_llm plugged into the shared provider adapter (app/services/ai/providers.py);
-#   - provider/model/usage_source recorded next to each result so the numbers are traceable;
-#   - results written to results/results_baseline.json.
-# The behaviour is unchanged: whole KB in the system prompt, one LLM call per question.
+#   - provider/model/usage_source recorded next to each result so the numbers are traceable.
+# The behaviour is unchanged: the whole kb/ folder (raw JSON files, so ids, topics and
+# keywords count as prompt tokens too) goes into the system prompt, one LLM call per question.
 #
-# Run from backend/:  python baseline.py
+# Run from backend/:  python baseline.py   (writes ./results_baseline.json, like the starter)
+# The paired, measured comparison is eval/evaluation.py, which imports answer() from here.
 import glob
 import json
 import time
-from pathlib import Path
 
 from app.core.config import REPO_ROOT, get_settings
 from app.services.ai.providers import LLMProvider, build_provider
@@ -67,6 +67,7 @@ if __name__ == "__main__":
     ]
     provider = build_provider(get_settings())
     results = [answer(q, provider) for q in questions]
-    out = Path(REPO_ROOT / "results" / "results_baseline.json")
-    json.dump(results, open(out, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    print("done:", len(results), "questions ->", out)
+    json.dump(
+        results, open("results_baseline.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False
+    )
+    print("done:", len(results), "questions")

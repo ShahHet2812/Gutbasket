@@ -1,12 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 
-from app.api.deps import Orders, Paging
-from app.schemas.common import Page
+from app.api.deps import Cursor, Orders, agent_staff
+from app.schemas.common import CursorPage
 from app.schemas.orders import CustomerOrderHistory, OrderOut, OrderSearchResponse, SearchType
 
-router = APIRouter(prefix="/orders", tags=["orders"])
+router = APIRouter(prefix="/orders", tags=["orders"], dependencies=[Depends(agent_staff)])
 
 OrderIdPath = Annotated[str, Path(min_length=3, max_length=20, pattern=r"^[A-Za-z0-9]+$")]
 
@@ -17,15 +17,28 @@ def search_orders(
     q: Annotated[str, Query(max_length=100, description="Phone, order ID or AWB")],
     type: Annotated[SearchType, Query(description="auto-detects when omitted")] = SearchType.AUTO,
 ) -> OrderSearchResponse:
-    """Find a customer by phone, order ID or AWB and return all their orders, newest first."""
+    """Find a customer by phone, order ID or AWB and return all their orders, newest first
+    (ties by order ID). An AWB shared by several customers returns candidates instead."""
     return service.search(q, type)
 
 
 # Declared before /{order_id} so "flags" is not captured as an order ID.
-@router.get("/flags/delayed", response_model=Page[OrderOut])
-def delayed_orders(service: Orders, paging: Paging) -> Page[OrderOut]:
-    """Orders with status 'shipped' created more than N days (default 7) before now."""
-    return service.delayed(paging)
+@router.get("/flags/delayed", response_model=CursorPage[OrderOut])
+def delayed_orders(service: Orders, cursor: Cursor) -> CursorPage[OrderOut]:
+    """Shipped orders dispatched more than N days (default 7) ago, oldest dispatch first."""
+    return service.delayed(cursor)
+
+
+@router.get("/flags/dispatch-unknown", response_model=CursorPage[OrderOut])
+def dispatch_unknown_orders(service: Orders, cursor: Cursor) -> CursorPage[OrderOut]:
+    """Shipped orders with no dispatch date on record: cannot be classed as delayed or on time."""
+    return service.dispatch_unknown(cursor)
+
+
+@router.get("/flags/missing-tracking", response_model=CursorPage[OrderOut])
+def missing_tracking_orders(service: Orders, cursor: Cursor) -> CursorPage[OrderOut]:
+    """Shipped orders without a courier or AWB on record, oldest first."""
+    return service.missing_tracking(cursor)
 
 
 @router.get("/{order_id}", response_model=OrderOut)

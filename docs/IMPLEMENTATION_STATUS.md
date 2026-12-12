@@ -1,0 +1,142 @@
+# Implementation status
+
+Resume point for the second implementation pass (brief: "Daily Brew | Implementation brief").
+States allowed: **Verified**, **Failed**, **Awaiting candidate**, **Awaiting environment**, **Not applicable**.
+"Verified" means a command or test in this file was run and observed passing in this pass.
+
+## Phase 0: baseline (before any change)
+
+- Revision `6e76533`, clean working tree (no later human work to preserve).
+- Machine: Linux 7.2.6 x86_64, 16 cores, 15 GB RAM. Python 3.12.3, Node 24.18.0, npm 11.16.0.
+  FastAPI 0.115.6, SQLAlchemy 2.0.36, Pydantic 2.10.4, uvicorn 0.34.0, pytest 8.3.4, ruff 0.8.6, mypy 1.14.1.
+- Fresh clone into `/tmp/db-fresh`, new venv, `pip install -r requirements-dev.txt`, `npm ci`, both servers
+  started, first `/api/orders/search?q=9876500011` via the Vite proxy: **118 s** (80 s pip, 37 s npm ci).
+  Returned Asha R with DB10233, DB10231, DB10938, DB10451.
+- Checks at `6e76533`: pytest 214 passed; ruff, ruff format and mypy clean; ESLint 0 issues; Prettier clean;
+  `tsc -b` clean; Vitest 29 passed; `vite build` OK (JS 284.36 kB / 89.88 kB gzip, CSS 26.91 kB);
+  Playwright 35 passed.
+- The historical Playwright server timeout did **not** reproduce here. See Phase 1 for config hardening.
+- Before screenshots and API timings/query counts: `docs/evidence/before/` (`api_bench.json`).
+
+## Phase 1: Playwright hardening
+
+- `frontend/playwright.config.ts`: 127.0.0.1 everywhere (no IPv6 `localhost` ambiguity), explicit ports
+  (`E2E_API_PORT` 8011, `E2E_WEB_PORT` 5174), throwaway temp-file DB, fails fast with a clear message if the
+  backend venv is missing, readiness probe on `/api/health/live`, server logs piped. No global timeout raised.
+
+## Phase 2: Part B (Brew Buddy)
+
+Changed: `kb/` (kb-020/022/023 retired to `backend/tests/fixtures/kb_retired/`; 20 active entries),
+`eval/questions.txt`, `eval/expected.md`, `backend/app/services/ai/{intents,assistant,cache,providers,pricing,
+evaluation,factory,knowledge_base}.py`, `backend/baseline.py`, `eval/evaluation.py`, `config/model_pricing.json`,
+`backend/app/api/routes/{brew_buddy,evaluation}.py`, `backend/app/schemas/brew_buddy.py`, tests under `backend/tests/ai/`.
+
+- Routing: medical → fixed referral citing kb-003 (no call); medical + order → referral plus order next step;
+  missing order → no call, asks for the DB number only when absent, apologises when angry, names the real
+  channels, never claims a ticket; unsupported/off-topic → admits it, gives support path; provider failure →
+  distinct fallback, recorded, never cached; daily ₹ budget → `budget_exhausted` fallback.
+- Cache key = question + provider + model + prompt version + KB hash + locale + market + retrieved IDs; values
+  stored without customer wording; questions containing phone numbers / order IDs / emails are not cached;
+  hits are not paid calls; evaluation runs with the cache off.
+- Accounting: attempts, successes, retries, skips, cache hits, failures counted separately; possibly-billed
+  failures (timeout, malformed body) have `usage_source="unknown"` and `None` cost, which makes the run incomplete.
+- Runs: `results/runs/<run_id>/` (manifest with input fingerprints, pricing source/date, FX source/date),
+  atomic `latest.json` pointers, mock never replaces a live run, spend ledger, live runs require a spend limit
+  and (CLI) `--yes`; worst-case plan via `python ../eval/evaluation.py plan`.
+- Grades bound to the run: 30 grades, reason required for "bad", optional blind A/B mode; verdict requires
+  lower cost AND ≥ good answers AND no critical (medical/order) regression.
+- Mock rehearsal in an isolated temp dir: run, list, report OK (2026-12-12). Baseline 2,388.3 est. input
+  tokens/question vs optimised 350.7 est.; 15 vs 9 provider calls. Estimates only; not a cost claim.
+- Live run: `plan` refuses (no API key configured). **Awaiting environment + user authorisation.**
+
+## Phase 3: Part C (orders and tickets)
+
+Changed: `backend/app/models/{order,ticket}.py`, `backend/migrations/` (0001 initial, 0002 shipped_at + indexes),
+`backend/app/db/{migrations,init_db,session}.py`, `backend/scripts/{db,init_db,generate_data,explain_queries}.py`,
+`data/shipment_events.csv` (new, generated, `source=generated_fixture`), `backend/app/services/orders/*`,
+`backend/app/services/tickets/*`, `backend/app/repositories/*`, `backend/app/schemas/*`, routes.
+
+- `orders.csv` / `tickets.csv` byte-identical (generator uses a separate RNG stream for dispatch events).
+- Delay rule: shipped AND known `shipped_at` strictly older than 7 days; unknown dispatch reported separately
+  ("dispatch_unknown"); originals (incl. DB10231) have no dispatch date. Snapshot counts: 47 delayed,
+  8 shipped without dispatch date, 4 old orders recently dispatched (not flagged), 0 constraint violations.
+- Search: full history, `created_at DESC, order_id DESC`; `matched_order_id` vs `latest_order_id`; AWB shared by
+  several customers returns candidates (last 4 phone digits) instead of guessing.
+- Tickets: keyset cursor pagination; latest order per phone via `ROW_NUMBER()` (one row per phone);
+  `suggested_reply` resolves the latest order once (test counts window queries = 1); delay warnings for agents.
+- API datetimes carry `+05:30`.
+
+## Phase 4: production hardening (local)
+
+- `APP_ENV` demo/test/production; production refuses unsafe config (`UnsafeConfigurationError`), hides docs.
+- Staff gateway auth (shared secret, constant-time compare; groups → agent/admin), `/api/me`, admin-only
+  settings/metrics/evaluation; public `/api/public/chat` returns the answer only; per-key rate limit.
+- Logs: route template only, uvicorn access log disabled, SQL parameters hidden, unhandled errors log type only,
+  chat logs length only.
+- Alembic migrations, not at production startup; `scripts/db.py` status/upgrade (auto-backup)/downgrade
+  (`--yes`)/backup/restore (`--yes`, integrity check)/seed (refuses production). Rehearsed in tests on temp files.
+- `/api/health/live`, `/api/health/ready` (503 when schema not current), `/api/metrics` (bounded labels).
+- Built frontend served with SPA fallback when `FRONTEND_DIST_DIR` is set.
+
+## Phase 5: UI redesign (section 5)
+
+Changed: `frontend/src/{index.css,App.tsx,types/api.ts,services/api.ts,hooks/queries.ts}`,
+`frontend/src/utils/{format,drafts}.ts`, `frontend/src/components/{ui,styles,badges,OrderCard,ReplyEditor}.tsx`,
+`frontend/src/layouts/AppLayout.tsx`, all six pages and their tests, `frontend/src/test/{fixtures,setup}.ts`,
+`frontend/e2e/{workflows,responsive}.spec.ts`, `frontend/playwright.config.ts`. Backend: new
+`/api/orders/flags/missing-tracking` (so every dashboard count opens a list with the same total).
+
+- Tokens per brief (canvas/surface/espresso/ink/muted/divider, teal primary, accent, warn, error, focus ring
+  #1569CB 3 px with a white inner ring on the dark rail because blue alone is < 3:1 on espresso). Georgia
+  headings, 15 px body, ≥ 13 px metadata (Tailwind `text-sm`/`text-xs` resized), tabular numbers, 44 px controls,
+  150 ms transitions, reduced motion honoured. Control borders use #7F847C (≥ 3:1 on surface and canvas).
+- Navigation: 224 px espresso rail ≥ 1200 px; 64 px icon rail 768–1199 px (labels kept for screen readers);
+  drawer < 768 px (Escape closes, focus returns to the menu button). Settings hidden for non-admin staff.
+- Dashboard "What needs attention?", snapshot time, counts → filtered lists, exception queue.
+  Orders: timeline, separate "Latest"/"Matched" labels, delayed / in transit / dispatch unknown / missing
+  tracking states, shared-AWB picker, exception lists by `?view=`. Tickets: 340 px queue + reading pane, cursor
+  "Show more", phone filter, drafts per ticket in sessionStorage (survive reload, stale-draft warning, discard
+  confirmation, cleared at sign-out with a warning), copy reported only after the clipboard resolves, text selected
+  as fallback, no Send button, mobile Back restores scroll and focus. Brew Buddy: narrow column, sticky multiline
+  composer (Enter sends, Shift+Enter newline, IME-safe), route label, staff-only "How this answer was produced",
+  offline label, budget line. Analytics: paired table with "Unavailable" + reason; old-format results refused.
+  Settings: read-only sections.
+- Bug found and fixed while running E2E: my new `fs.rmSync` of the E2E DB in `playwright.config.ts` also ran in
+  worker processes and deleted the DB under the running server (500 "no such table"). Now main process only.
+- Commands (2026-12-12): `npm run lint` 0 issues; `npm run format:check` clean; `npm run typecheck` clean;
+  Vitest 47 passed (5 files); `npm run build` OK (JS 300.91 kB / 94.84 kB gzip, CSS 25.61 kB);
+  `npx playwright test` 46 passed, 0 skipped, retries 0; `SCREENSHOTS=1` responsive run 37 passed →
+  30 images in `docs/evidence/after/` (6 pages × 320/375/768/1024/1440) and README images in `docs/screenshots/`.
+- Visual review of the after screenshots found two defects, both fixed: the AWB "Not available" placeholder
+  broke mid-word in mono; "Open tickets" used a warning edge although it is routine work.
+- Not done: automated axe scan (no new dependency added); manual screen-reader pass (Awaiting candidate).
+
+## Ledger
+
+| Requirement | State | Evidence path or test | Remaining action and owner |
+|---|---|---|---|
+| Backend tests | Verified | `python -m pytest -q` → 320 passed (2026-12-12) | rerun after UI work |
+| ruff / ruff format / mypy | Verified | clean on backend + `eval/evaluation.py` | — |
+| KB 5 originals + 15 added, unique IDs, facts consistent | Verified | `tests/ai/test_knowledge_base_retrieval.py` | — |
+| 15 questions + matching rubric; BP question in regression tests | Verified | `test_question_set_and_rubric_match`, `test_medical_questions_get_fixed_referral_without_llm` | — |
+| Routing table (medical, mixed, order, shipping, unsupported, failure, budget) | Verified | `tests/ai/test_assistant.py` | — |
+| Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
+| Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
+| Mock rehearsal in isolated dir | Verified | command in Phase 2 | rerun into `results/` after final commit (agent) |
+| Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
+| Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
+| shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
+| Search tie-break / matched vs latest / ambiguous AWB | Verified | `tests/test_order_search.py` | — |
+| Ticket N+1 / single resolution / cursor pages | Verified | `tests/test_tickets_dashboard.py` | — |
+| Dashboard counts = list totals | Verified | `test_dashboard_counts_equal_the_lists_they_link_to` | — |
+| Production config, auth, logs, probes, static serving | Verified | `tests/test_app.py` | real gateway/IdP: Awaiting environment |
+| UI redesign (section 5) | Verified | Vitest 47, Playwright 46, `docs/evidence/after/` | final screenshot rerun after mock eval (agent) |
+| WCAG 2.2 AA | Partly verified | reflow at 320 px, 44 px targets, focus, reduced motion in `e2e/responsive.spec.ts` | screen-reader + axe pass (candidate) |
+| 100k benchmark, explain plans, after timings | — | — | **next** (agent) |
+| CI workflow, RUNBOOK, README, AGENTS, AI_NOTES, recording script | — | — | after benchmark (agent) |
+
+## Next action
+
+Write `backend/scripts/bench_100k.py` (temp DB, skewed phones, misses, ties; DB vs HTTP timings separately;
+median/p95; query counts), run it plus `scripts/bench_api.py` and `scripts/explain_queries.py` into
+`docs/evidence/after/`; then CI + docs.

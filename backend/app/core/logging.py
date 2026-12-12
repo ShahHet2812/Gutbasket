@@ -31,3 +31,6 @@ def configure_logging(level: str = "INFO") -> None:
     root.handlers = [handler]
     root.setLevel(level.upper())
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    # Uvicorn's access log prints the full URL, query string included (?q=<phone number>).
+    # The app's own "request" log records the route template instead.
+    logging.getLogger("uvicorn.access").disabled = True

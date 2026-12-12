@@ -18,12 +18,17 @@ def test_search_by_phone_returns_all_customer_orders(client: TestClient) -> None
     assert [o["order_id"] for o in body["orders"]] == ["DB10233", "DB10231"]
     assert body["customer"]["name"] == "Asha R"
     assert body["customer"]["total_orders"] == 2
+    # Phone search identifies a customer, not one order.
+    assert body["matched_order_id"] is None
+    assert body["latest_order_id"] == "DB10233"
 
 
 def test_search_by_order_id_returns_whole_customer_history(client: TestClient) -> None:
     body = search(client, "DB10231").json()
     assert body["search_type"] == "order_id"
+    # The matched order is not the latest: the UI labels them separately.
     assert body["matched_order_id"] == "DB10231"
+    assert body["latest_order_id"] == "DB10233"
     assert [o["order_id"] for o in body["orders"]] == ["DB10233", "DB10231"]
 
 
@@ -31,7 +36,33 @@ def test_search_by_awb_returns_whole_customer_history(client: TestClient) -> Non
     body = search(client, "DL883201").json()
     assert body["search_type"] == "awb"
     assert body["matched_order_id"] == "DB10231"
+    assert body["latest_order_id"] == "DB10233"
     assert len(body["orders"]) == 2
+    assert body["ambiguous"] is False
+
+
+def test_awb_shared_by_two_customers_asks_which_order(client: TestClient) -> None:
+    body = search(client, "EE424242").json()
+    assert body["found"] is False and body["ambiguous"] is True
+    assert body["orders"] == []
+    assert [c["order_id"] for c in body["candidates"]] == ["DB20013", "DB20012"]
+    assert {c["phone_last4"] for c in body["candidates"]} == {"2121", "3131"}
+    assert "Choose the order" in body["message"]
+    # Picking a candidate is an order-ID search.
+    picked = search(client, "DB20012").json()
+    assert picked["customer"]["name"] == "Shared One"
+
+
+def test_history_ties_break_on_order_id_descending(client: TestClient) -> None:
+    body = search(client, "9888888888").json()
+    assert [o["order_id"] for o in body["orders"]] == ["DB20011", "DB20010", "DB20009"]
+    assert body["latest_order_id"] == "DB20011"
+
+
+def test_api_datetimes_carry_the_india_offset(client: TestClient) -> None:
+    order = search(client, "DB10231").json()["orders"][1]
+    assert order["created_at"] == "2026-11-20T10:12:00+05:30"
+    assert order["shipped_at"] is None and order["delay_state"] == "dispatch_unknown"
 
 
 def test_results_are_newest_first(client: TestClient) -> None:
@@ -95,7 +126,7 @@ def test_sql_injection_attempts_are_harmless(client: TestClient, q: str) -> None
     if resp.status_code == 200:
         assert resp.json()["found"] is False
     # Table still intact and unchanged.
-    assert client.get("/api/dashboard/stats").json()["total_orders"] == 11
+    assert client.get("/api/dashboard/stats").json()["total_orders"] == 17
 
 
 def test_search_requires_q(client: TestClient) -> None:

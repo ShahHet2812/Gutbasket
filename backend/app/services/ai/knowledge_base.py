@@ -1,3 +1,4 @@
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +23,14 @@ class KBEntry:
 
 class KnowledgeBaseError(ValueError):
     pass
+
+
+def corpus_hash(entries: list[KBEntry]) -> str:
+    """Changes whenever any entry's content changes; part of every cache key."""
+    digest = hashlib.sha256()
+    for e in sorted(entries, key=lambda e: e.id):
+        digest.update(json.dumps([e.id, e.topic, e.title, e.text, list(e.keywords)]).encode())
+    return digest.hexdigest()[:16]
 
 
 def load_knowledge_base(kb_dir: Path) -> list[KBEntry]:

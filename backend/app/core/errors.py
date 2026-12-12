@@ -34,6 +34,16 @@ class ForbiddenError(AppError):
     code = "forbidden"
 
 
+class UnauthorizedError(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "rate_limited"
+
+
 def _error_body(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "details": details}}
 
@@ -65,7 +75,10 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("unhandled_error", extra={"path": request.url.path})
+        # Type only, no message or traceback text: messages can carry customer input.
+        logger.error(
+            "unhandled_error", extra={"path": request.url.path, "error_type": type(exc).__name__}
+        )
         return JSONResponse(
             status_code=500, content=_error_body("internal_error", "Something went wrong")
         )

@@ -6,13 +6,14 @@ from app.repositories.order_repository import OrderRepository
 from app.repositories.ticket_repository import TicketRepository
 from app.schemas.dashboard import Analytics, DashboardStats, LabelCount
 from app.services.orders.flags import delay_cutoff
+from app.utils.clock import to_business_time
 
 
 class DashboardService:
     def __init__(self, session: Session, now: datetime, threshold_days: int) -> None:
         self.orders = OrderRepository(session)
         self.tickets = TicketRepository(session)
-        self.now = now
+        self.now = to_business_time(now)
         self.threshold_days = threshold_days
 
     def stats(self) -> DashboardStats:
@@ -20,12 +21,14 @@ class DashboardService:
         cutoff = delay_cutoff(self.now, self.threshold_days)
         return DashboardStats(
             as_of=self.now,
+            delayed_threshold_days=self.threshold_days,
             total_orders=self.orders.count_total(),
             orders_packed=by_status.get("packed", 0),
             orders_shipped=by_status.get("shipped", 0),
             orders_delivered=by_status.get("delivered", 0),
             orders_returned=by_status.get("returned", 0),
             delayed_shipments=self.orders.count_delayed(cutoff),
+            dispatch_date_unavailable=self.orders.count_dispatch_unknown(),
             shipped_missing_tracking=self.orders.count_missing_tracking(),
             orders_requiring_attention=self.orders.count_needing_attention(cutoff),
             open_tickets=self.tickets.count_open(),

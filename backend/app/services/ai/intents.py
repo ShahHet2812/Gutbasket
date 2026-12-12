@@ -10,6 +10,7 @@ _ORDER_STATUS_PATTERNS = [
     r"\b(?:not|never|haven'?t|didn'?t|did not)\s+(?:yet\s+)?(?:received|got|get|arrived)\b.{0,30}\b(?:order|coffee|parcel|package)",
     r"\bstill\s+(?:no|not|haven'?t|nothing|waiting)\b",
     r"\b(?:kab|kahan|kaha)\s+(?:tak\s+)?(?:aayega|ayega|aayegi|ayegi|milega|milegi|hai)\b",
+    r"\b(?:abhi\s+tak|ab\s+tak)\b.{0,20}\b(?:nahi|nhi)\b",
     r"\bdb\d{3,}\b.*\b(?:status|where|track|kab|update)\b",
     r"\b(?:status|where|track|update)\b.*\bdb\d{3,}\b",
 ]  # fmt: skip
@@ -17,9 +18,10 @@ _ORDER_STATUS = re.compile("|".join(f"(?:{p})" for p in _ORDER_STATUS_PATTERNS),
 
 # Word boundaries matter: a bare "liver" pattern matched "deLIVERy".
 _MEDICAL = re.compile(
-    r"\b(?:pregnan\w*|breast ?feed\w*|lactat\w*|heart|cardiac|blood pressure|bp|hypertension|"
-    r"medicat\w*|medicines?|tablets?|pills?|prescri\w*|diabet\w*|cholesterol|anxiety|insomnia|"
-    r"antidepress\w*|surgery|kidneys?|liver|doctors?|garbh\w*|dawa\w*|dil|health condition)\b",
+    r"\b(?:pregnan\w*|expecting (?:a )?baby|breast ?feed\w*|lactat\w*|nursing mother|heart|"
+    r"cardiac|blood pressure|bp|hypertension|medicat\w*|medicines?|tablets?|pills?|prescri\w*|"
+    r"diabet\w*|cholesterol|anxiety|insomnia|antidepress\w*|surgery|kidneys?|liver|doctors?|"
+    r"garbh\w*|dawa\w*|dil|health condition)\b",
     re.IGNORECASE,
 )
 
@@ -54,29 +56,37 @@ def extract_order_number(text: str) -> str | None:
     return match.group(0).upper() if match else None
 
 
+# Wording below restates kb-003, kb-004 and kb-019; keep them in step if the KB changes.
+SUPPORT_CHANNELS = (
+    "our support team on WhatsApp or at support@dailybrew.example "
+    "(Monday to Saturday, 10 am to 7 pm IST)"
+)
 APOLOGY = "I completely understand how frustrating this is, and I want to get it sorted for you. "
-
 ORDER_HANDOVER = (
-    "I'm sorry your order hasn't reached you yet. For order status, please share your order "
-    "number (it starts with DB, for example DB10231) and I'll hand you over to our support "
-    "team, who can check the live tracking for you."
+    "I'm sorry your order hasn't reached you yet. I can't see live order tracking, so please "
+    f"message {SUPPORT_CHANNELS} with your order number (it starts with DB, for example "
+    "DB10231). They can check the live status for you."
 )
 ORDER_HANDOVER_WITH_ID = (
-    "Thanks for sharing order {order_id}. I'm handing this over to our support team, who can "
-    "check its live status and get back to you shortly."
+    "I can't see live order tracking, but our support team can check order {order_id} for you. "
+    f"Please message {SUPPORT_CHANNELS} with that order number."
 )
 OUT_OF_SCOPE = (
     "I'm Brew Buddy, Daily Brew's coffee assistant, so I can only help with our products, "
-    "brewing, storage, delivery and orders. I don't have information on that. Would you like "
-    "me to connect you with our support team?"
+    "brewing, storage, delivery and orders, and I don't have information on that. For anything "
+    f"else, you can reach {SUPPORT_CHANNELS}."
 )
-MEDICAL_FALLBACK = (
+MEDICAL_REFERRAL = (
     "Daily Brew products are food, not medicine, so I can't give medical advice. For questions "
     "about pregnancy, heart conditions or medication, please consult your doctor."
 )
 ERROR_FALLBACK = (
-    "Sorry, I'm having trouble answering right now. Please try again in a moment, or I can "
-    "connect you with our support team."
+    "Sorry, I'm having trouble answering right now. Please try again in a moment, or reach "
+    f"{SUPPORT_CHANNELS}."
+)
+BUDGET_FALLBACK = (
+    "Sorry, I can't answer that right now. Please reach "
+    f"{SUPPORT_CHANNELS}, and they'll be happy to help."
 )
 
 
@@ -84,3 +94,10 @@ def order_handover_message(text: str) -> str:
     order_id = extract_order_number(text)
     body = ORDER_HANDOVER_WITH_ID.format(order_id=order_id) if order_id else ORDER_HANDOVER
     return (APOLOGY + body) if is_angry(text) else body
+
+
+def medical_referral_message(text: str) -> str:
+    """Fixed referral; when the same message is also about an order, add the order next step."""
+    if is_order_status_question(text):
+        return f"{MEDICAL_REFERRAL}\n\nAbout your order: {order_handover_message(text)}"
+    return MEDICAL_REFERRAL

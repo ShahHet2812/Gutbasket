@@ -2,15 +2,21 @@
 
 Real providers must report token usage; if a response has no usage data we raise rather
 than guess. Only the offline MockProvider estimates tokens, and says so.
+
+Every response and every error carries the number of HTTP attempts made, and errors say
+whether the provider may have billed the failed request (`maybe_billed`). A timeout after
+the request was sent, or a 200 response we could not parse, may have been billed, so its
+usage is *unknown*, never zero.
 """
 
 import logging
 import math
 import re
+import threading
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 import httpx
 
@@ -29,10 +35,20 @@ class LLMResponse:
     usage_source: UsageSource
     provider: str
     model: str
+    attempts: int = 1
+
+    @property
+    def retries(self) -> int:
+        return self.attempts - 1
 
 
 class LLMError(Exception):
     code = "llm_error"
+
+    def __init__(self, message: str, attempts: int = 0, maybe_billed: bool = False) -> None:
+        super().__init__(message)
+        self.attempts = attempts
+        self.maybe_billed = maybe_billed
 
 
 class LLMTimeoutError(LLMError):
@@ -45,6 +61,10 @@ class LLMConfigError(LLMError):
 
 class LLMResponseError(LLMError):
     code = "llm_bad_response"
+
+
+class LLMBusyError(LLMError):
+    code = "llm_busy"
 
 
 def estimate_tokens(text: str) -> int:
@@ -62,32 +82,83 @@ class LLMProvider(ABC):
     @abstractmethod
     def generate(self, system: str, user: str) -> LLMResponse: ...
 
+    def close(self) -> None:  # noqa: B027 - optional hook
+        """Release network resources, if any."""
+
+
+class _Poster(Protocol):
+    def post(
+        self, url: str, *, headers: dict[str, str], json: dict[str, Any]
+    ) -> httpx.Response: ...
+
 
 class _HTTPProvider(LLMProvider):
     max_attempts = 2
 
     def __init__(
-        self, model: str, api_key: str | None, timeout: float, max_tokens: int, temperature: float
+        self,
+        model: str,
+        api_key: str | None,
+        timeout: float,
+        max_tokens: int,
+        temperature: float,
+        max_concurrency: int = 4,
     ) -> None:
         super().__init__(model)
         self._api_key = api_key
         self.timeout = timeout
         self.max_tokens = max_tokens
         self.temperature = temperature
+        # One pooled client per provider: connection reuse and bounded connect/read time.
+        self.client: _Poster = httpx.Client(
+            timeout=httpx.Timeout(timeout, connect=min(5.0, timeout)),
+            limits=httpx.Limits(max_connections=max_concurrency, max_keepalive_connections=2),
+        )
+        self._slots = threading.BoundedSemaphore(max_concurrency)
 
-    def _post(self, url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+    def close(self) -> None:
+        if isinstance(self.client, httpx.Client):
+            self.client.close()
+
+    def _post(
+        self, url: str, headers: dict[str, str], body: dict[str, Any]
+    ) -> tuple[dict[str, Any], int]:
         if not self._api_key:
             raise LLMConfigError(f"No API key configured for provider '{self.name}'")
+        if not self._slots.acquire(timeout=self.timeout):
+            raise LLMBusyError(f"{self.name}: too many concurrent requests")
+        try:
+            return self._post_with_retry(url, headers, body)
+        finally:
+            self._slots.release()
+
+    def _post_with_retry(
+        self, url: str, headers: dict[str, str], body: dict[str, Any]
+    ) -> tuple[dict[str, Any], int]:
         last_error: LLMError | None = None
         for attempt in range(1, self.max_attempts + 1):
             try:
-                resp = httpx.post(url, headers=headers, json=body, timeout=self.timeout)
+                resp = self.client.post(url, headers=headers, json=body)
+            except httpx.ConnectError as exc:
+                # Never reached the provider: nothing billed.
+                raise LLMError(f"{self.name} unreachable", attempts=attempt) from exc
             except httpx.TimeoutException as exc:
-                raise LLMTimeoutError(f"{self.name} timed out after {self.timeout}s") from exc
+                # Not retried: the provider may already be generating (and billing) the answer.
+                raise LLMTimeoutError(
+                    f"{self.name} timed out after {self.timeout}s",
+                    attempts=attempt,
+                    maybe_billed=True,
+                ) from exc
             except httpx.HTTPError as exc:
-                raise LLMError(f"{self.name} request failed: {type(exc).__name__}") from exc
+                raise LLMError(
+                    f"{self.name} request failed: {type(exc).__name__}",
+                    attempts=attempt,
+                    maybe_billed=True,
+                ) from exc
             if resp.status_code == 429 or resp.status_code >= 500:
-                last_error = LLMError(f"{self.name} returned HTTP {resp.status_code}")
+                last_error = LLMError(
+                    f"{self.name} returned HTTP {resp.status_code}", attempts=attempt
+                )
                 logger.warning(
                     "llm_retryable_status",
                     extra={"provider": self.name, "status": resp.status_code, "attempt": attempt},
@@ -97,12 +168,14 @@ class _HTTPProvider(LLMProvider):
                 continue
             if resp.status_code >= 400:
                 # Body may echo request details; log status only.
-                raise LLMError(f"{self.name} returned HTTP {resp.status_code}")
+                raise LLMError(f"{self.name} returned HTTP {resp.status_code}", attempts=attempt)
             try:
                 data: dict[str, Any] = resp.json()
             except ValueError as exc:
-                raise LLMResponseError(f"{self.name} returned invalid JSON") from exc
-            return data
+                raise LLMResponseError(
+                    f"{self.name} returned invalid JSON", attempts=attempt, maybe_billed=True
+                ) from exc
+            return data, attempt
         assert last_error is not None
         raise last_error
 
@@ -120,7 +193,7 @@ class GeminiProvider(_HTTPProvider):
                 "maxOutputTokens": self.max_tokens,
             },
         }
-        data = self._post(
+        data, attempts = self._post(
             f"{self.base_url}/models/{self.model}:generateContent",
             # Key goes in a header, never in the URL, so it can't leak into access logs.
             {"x-goog-api-key": self._api_key or "", "Content-Type": "application/json"},
@@ -136,10 +209,18 @@ class GeminiProvider(_HTTPProvider):
                 usage.get("thoughtsTokenCount", 0)
             )
         except (KeyError, IndexError, TypeError, ValueError) as exc:
-            raise LLMResponseError("Gemini response missing text or usage metadata") from exc
+            raise LLMResponseError(
+                "Gemini response missing text or usage metadata",
+                attempts=attempts,
+                maybe_billed=True,
+            ) from exc
         if not text:
-            raise LLMResponseError("Gemini returned an empty answer")
-        return LLMResponse(text, input_tokens, output_tokens, "provider", self.name, self.model)
+            raise LLMResponseError(
+                "Gemini returned an empty answer", attempts=attempts, maybe_billed=True
+            )
+        return LLMResponse(
+            text, input_tokens, output_tokens, "provider", self.name, self.model, attempts
+        )
 
 
 class OpenAICompatibleProvider(_HTTPProvider):
@@ -161,7 +242,7 @@ class OpenAICompatibleProvider(_HTTPProvider):
             "temperature": self.temperature,
             "max_completion_tokens": self.max_tokens,
         }
-        data = self._post(
+        data, attempts = self._post(
             f"{self.base_url}/chat/completions",
             {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"},
             body,
@@ -171,10 +252,16 @@ class OpenAICompatibleProvider(_HTTPProvider):
             input_tokens = int(data["usage"]["prompt_tokens"])
             output_tokens = int(data["usage"]["completion_tokens"])
         except (KeyError, IndexError, TypeError, ValueError) as exc:
-            raise LLMResponseError("Response missing text or usage data") from exc
+            raise LLMResponseError(
+                "Response missing text or usage data", attempts=attempts, maybe_billed=True
+            ) from exc
         if not text:
-            raise LLMResponseError("Provider returned an empty answer")
-        return LLMResponse(text, input_tokens, output_tokens, "provider", self.name, self.model)
+            raise LLMResponseError(
+                "Provider returned an empty answer", attempts=attempts, maybe_billed=True
+            )
+        return LLMResponse(
+            text, input_tokens, output_tokens, "provider", self.name, self.model, attempts
+        )
 
 
 class MockProvider(LLMProvider):
@@ -207,20 +294,17 @@ class MockProvider(LLMProvider):
 
 def build_provider(settings: Settings) -> LLMProvider:
     model = settings.llm_model
-    timeout = settings.llm_timeout_seconds
-    max_tokens = settings.llm_max_output_tokens
-    temperature = settings.llm_temperature
+    common = {
+        "model": model,
+        "timeout": settings.llm_timeout_seconds,
+        "max_tokens": settings.llm_max_output_tokens,
+        "temperature": settings.llm_temperature,
+        "max_concurrency": settings.llm_max_concurrency,
+    }
     if settings.llm_provider == "gemini":
         key = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else None
-        return GeminiProvider(model, key, timeout, max_tokens, temperature)
+        return GeminiProvider(api_key=key, **common)  # type: ignore[arg-type]
     if settings.llm_provider == "openai":
         key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
-        return OpenAICompatibleProvider(
-            settings.openai_base_url,
-            model=model,
-            api_key=key,
-            timeout=timeout,
-            max_tokens=max_tokens,
-            temperature=temperature,
-        )
+        return OpenAICompatibleProvider(settings.openai_base_url, api_key=key, **common)
     return MockProvider(model)

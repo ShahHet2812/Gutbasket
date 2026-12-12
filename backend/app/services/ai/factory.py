@@ -1,10 +1,11 @@
 from app.core.config import Settings
-from app.services.ai.assistant import AssistantAnswer, BrewBuddy
+from app.services.ai.assistant import AssistantAnswer, BrewBuddy, SpendGuard
 from app.services.ai.cache import LRUCache
 from app.services.ai.knowledge_base import load_knowledge_base
 from app.services.ai.pricing import load_pricing
 from app.services.ai.providers import LLMProvider, build_provider
 from app.services.ai.retriever import Retriever
+from app.utils.clock import Clock, system_clock
 
 
 def build_retriever(settings: Settings) -> Retriever:
@@ -18,7 +19,11 @@ def build_retriever(settings: Settings) -> Retriever:
 
 
 def build_brew_buddy(
-    settings: Settings, provider: LLMProvider | None = None, use_cache: bool | None = None
+    settings: Settings,
+    provider: LLMProvider | None = None,
+    use_cache: bool | None = None,
+    use_budget: bool = True,
+    clock: Clock = system_clock,
 ) -> BrewBuddy:
     cache_on = settings.cache_enabled if use_cache is None else use_cache
     return BrewBuddy(
@@ -26,4 +31,7 @@ def build_brew_buddy(
         provider=provider or build_provider(settings),
         pricing=load_pricing(settings.pricing_file),
         cache=LRUCache[AssistantAnswer](settings.cache_max_entries) if cache_on else None,
+        spend_guard=SpendGuard(settings.llm_daily_budget_inr, clock) if use_budget else None,
+        locale=settings.locale,
+        market=settings.market,
     )

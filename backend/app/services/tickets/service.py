@@ -4,11 +4,19 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
-from app.models import Ticket
+from app.models import Order, Ticket
 from app.repositories.order_repository import OrderRepository
 from app.repositories.ticket_repository import TicketRepository
-from app.schemas.common import Page, PageParams
+from app.schemas.common import (
+    CursorPage,
+    CursorParams,
+    Page,
+    PageParams,
+    decode_cursor,
+    encode_cursor,
+)
 from app.schemas.tickets import MultiOpenCustomer, SuggestedReply, TicketOut, TicketStatusFilter
+from app.services.orders.flags import delay_state
 from app.services.orders.service import OrderService
 from app.services.tickets.replies import build_reply
 from app.utils.phone import normalize_phone
@@ -20,7 +28,8 @@ class TicketService:
         self.orders = OrderRepository(session)
         self.order_service = OrderService(session, now, threshold_days)
 
-    def _enrich(self, tickets: Sequence[Ticket]) -> list[TicketOut]:
+    def _enrich(self, tickets: Sequence[Ticket]) -> tuple[list[TicketOut], dict[str, Order]]:
+        """Two queries for any number of tickets: latest order per phone, open count per phone."""
         phones = sorted({t.customer_phone for t in tickets})
         latest = self.orders.latest_for_phones(phones)
         open_counts = self.tickets.open_counts_for_phones(phones)
@@ -42,18 +51,29 @@ class TicketService:
                     latest_order=self.order_service.to_out(order) if order else None,
                 )
             )
-        return out
+        return out, latest
 
     def list_tickets(
-        self, status: TicketStatusFilter, phone: str | None, params: PageParams
-    ) -> Page[TicketOut]:
+        self, status: TicketStatusFilter, phone: str | None, params: CursorParams
+    ) -> CursorPage[TicketOut]:
         status_value = None if status is TicketStatusFilter.ALL else status.value
         phone_value = (normalize_phone(phone) or phone.strip()) if phone else None
-        rows = self.tickets.list_filtered(
-            status_value, phone_value, params.offset, params.page_size
+        before = None
+        if params.cursor:
+            created_at, ticket_id = decode_cursor(params.cursor, (datetime, str))
+            before = (created_at, ticket_id)
+        rows = self.tickets.list_filtered(status_value, phone_value, before, params.limit + 1)
+        next_cursor = None
+        if len(rows) > params.limit:
+            rows = rows[: params.limit]
+            next_cursor = encode_cursor([rows[-1].created_at, rows[-1].ticket_id])
+        items, _ = self._enrich(rows)
+        return CursorPage[TicketOut](
+            items=items,
+            total=self.tickets.count(status_value, phone_value),
+            limit=params.limit,
+            next_cursor=next_cursor,
         )
-        total = self.tickets.count(status_value, phone_value)
-        return params.build(self._enrich(rows), total)
 
     def _get(self, ticket_id: str) -> Ticket:
         ticket = self.tickets.get(ticket_id.strip().upper())
@@ -62,14 +82,19 @@ class TicketService:
         return ticket
 
     def get(self, ticket_id: str) -> TicketOut:
-        return self._enrich([self._get(ticket_id)])[0]
+        return self._enrich([self._get(ticket_id)])[0][0]
 
     def suggested_reply(self, ticket_id: str) -> SuggestedReply:
-        ticket = self.get(ticket_id)
-        latest_model = self.orders.latest_for_phones([ticket.customer_phone]).get(
-            ticket.customer_phone
+        """The latest order is resolved once and reused for both the view and the draft."""
+        enriched, latest = self._enrich([self._get(ticket_id)])
+        ticket = enriched[0]
+        order = latest.get(ticket.customer_phone)
+        state = (
+            delay_state(order, self.order_service.now, self.order_service.threshold_days)
+            if order
+            else None
         )
-        reply = build_reply(latest_model, ticket.customer_name)
+        reply = build_reply(order, ticket.customer_name, state)
         return SuggestedReply(
             ticket_id=ticket.ticket_id,
             ticket_status=ticket.status,

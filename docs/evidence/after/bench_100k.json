@@ -1,0 +1,237 @@
+{
+  "machine": "Linux 7.2.6-76070206-generic x86_64",
+  "python": "3.12.3",
+  "sqlalchemy": "2.0.36",
+  "sqlite": "3.45.1",
+  "orders": 100000,
+  "tickets": 20000,
+  "seed": 7,
+  "repeat": 30,
+  "warmup": 3,
+  "build_seconds": 1.9,
+  "db_megabytes": 44.0,
+  "data": {
+    "ties": 771,
+    "shared_awb": "AW000000000",
+    "dispatch_unknown": 130,
+    "missing_awb": 58,
+    "typical_phone": "9000000158",
+    "order_id": "DB1050000",
+    "unique_awb": "AW000000002",
+    "ticket_id": "T1000000",
+    "delayed_total": 2169,
+    "open_tickets": 2947
+  },
+  "db": {
+    "history: 500-order customer": {
+      "median_ms": 2.55,
+      "p95_ms": 3.17,
+      "queries": 1,
+      "rows": 500
+    },
+    "history: typical customer": {
+      "median_ms": 0.22,
+      "p95_ms": 0.25,
+      "queries": 1,
+      "rows": 2
+    },
+    "history: unknown phone (miss)": {
+      "median_ms": 0.2,
+      "p95_ms": 0.24,
+      "queries": 1,
+      "rows": 0
+    },
+    "order by id: hit": {
+      "median_ms": 0.19,
+      "p95_ms": 0.2,
+      "queries": 1,
+      "rows": 1
+    },
+    "order by id: miss": {
+      "median_ms": 0.16,
+      "p95_ms": 0.18,
+      "queries": 1,
+      "rows": 0
+    },
+    "AWB: unique": {
+      "median_ms": 0.23,
+      "p95_ms": 0.25,
+      "queries": 1,
+      "rows": 1
+    },
+    "AWB: shared by two customers": {
+      "median_ms": 0.23,
+      "p95_ms": 0.26,
+      "queries": 1,
+      "rows": 2
+    },
+    "delayed: first page (26)": {
+      "median_ms": 0.38,
+      "p95_ms": 0.43,
+      "queries": 1,
+      "rows": 26
+    },
+    "delayed: page after 2,000 rows": {
+      "median_ms": 0.65,
+      "p95_ms": 0.75,
+      "queries": 1,
+      "rows": 26
+    },
+    "delayed: count": {
+      "median_ms": 0.31,
+      "p95_ms": 0.34,
+      "queries": 1,
+      "rows": 1
+    },
+    "needing attention: count": {
+      "median_ms": 2.95,
+      "p95_ms": 3.41,
+      "queries": 1,
+      "rows": 1
+    },
+    "latest order for 25 queue phones": {
+      "median_ms": 0.75,
+      "p95_ms": 0.85,
+      "queries": 1,
+      "rows": 25
+    },
+    "tickets: open, first page (26)": {
+      "median_ms": 0.31,
+      "p95_ms": 0.33,
+      "queries": 1,
+      "rows": 26
+    },
+    "tickets: open, page after 2,000 rows": {
+      "median_ms": 0.59,
+      "p95_ms": 0.7,
+      "queries": 1,
+      "rows": 26
+    },
+    "customers with multiple open tickets": {
+      "median_ms": 2.78,
+      "p95_ms": 3.04,
+      "queries": 1,
+      "rows": 10
+    }
+  },
+  "http": {
+    "search: 500-order customer": {
+      "median_ms": 10.74,
+      "p95_ms": 38.03,
+      "queries": 2,
+      "rows": 500
+    },
+    "search: typical customer": {
+      "median_ms": 2.12,
+      "p95_ms": 2.38,
+      "queries": 2,
+      "rows": 2
+    },
+    "search: unknown phone (miss)": {
+      "median_ms": 1.74,
+      "p95_ms": 3.35,
+      "queries": 1,
+      "rows": 1
+    },
+    "search: order id": {
+      "median_ms": 1.89,
+      "p95_ms": 2.06,
+      "queries": 3,
+      "rows": 7
+    },
+    "search: shared AWB (candidates)": {
+      "median_ms": 2.11,
+      "p95_ms": 2.56,
+      "queries": 1,
+      "rows": 2
+    },
+    "delayed: first page": {
+      "median_ms": 2.9,
+      "p95_ms": 3.62,
+      "queries": 2,
+      "rows": 25
+    },
+    "delayed: page after 2,000 rows": {
+      "median_ms": 3.8,
+      "p95_ms": 4.51,
+      "queries": 2,
+      "rows": 25
+    },
+    "tickets: open, first page": {
+      "median_ms": 3.7,
+      "p95_ms": 5.79,
+      "queries": 4,
+      "rows": 25
+    },
+    "tickets: open, page after 2,000 rows": {
+      "median_ms": 3.89,
+      "p95_ms": 4.47,
+      "queries": 4,
+      "rows": 25
+    },
+    "suggested reply": {
+      "median_ms": 2.01,
+      "p95_ms": 2.29,
+      "queries": 3,
+      "rows": 1
+    },
+    "dashboard stats": {
+      "median_ms": 15.84,
+      "p95_ms": 17.1,
+      "queries": 8,
+      "rows": 1
+    },
+    "dashboard analytics": {
+      "median_ms": 47.34,
+      "p95_ms": 47.86,
+      "queries": 5,
+      "rows": 1
+    },
+    "customers with multiple open tickets": {
+      "median_ms": 8.8,
+      "p95_ms": 9.39,
+      "queries": 3,
+      "rows": 20
+    }
+  },
+  "plans": {
+    "order by id": [
+      "SEARCH orders USING INDEX ix_orders_order_id (order_id=?)"
+    ],
+    "orders by AWB (disambiguation)": [
+      "SEARCH orders USING INDEX ix_orders_awb (awb=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "customer history (newest first, ties by order_id)": [
+      "SEARCH orders USING INDEX ix_orders_phone_created_order (customer_phone=?)"
+    ],
+    "delayed shipments (first page)": [
+      "SEARCH orders USING INDEX ix_orders_status_shipped (status=? AND shipped_at>? AND shipped_at<?)"
+    ],
+    "delayed shipments (keyset page)": [
+      "SEARCH orders USING INDEX ix_orders_status_shipped (status=? AND shipped_at>? AND shipped_at<?)"
+    ],
+    "dispatch date unavailable": [
+      "SEARCH orders USING COVERING INDEX ix_orders_status_shipped (status=? AND shipped_at=?)"
+    ],
+    "latest order per phone (ticket queue)": [
+      "CO-ROUTINE ranked",
+      "CO-ROUTINE (subquery-3)",
+      "SEARCH orders USING COVERING INDEX ix_orders_phone_created_order (customer_phone=?)",
+      "USE TEMP B-TREE FOR RIGHT PART OF ORDER BY",
+      "SCAN (subquery-3)",
+      "SCAN ranked",
+      "SEARCH orders USING INTEGER PRIMARY KEY (rowid=?)"
+    ],
+    "open ticket queue (keyset page)": [
+      "SEARCH tickets USING INDEX ix_tickets_status_created_id (status=? AND created_at<?)"
+    ],
+    "open tickets per customer": [
+      "SEARCH tickets USING INDEX ix_tickets_status_created_id (status=?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+    ],
+    "open tickets for one customer": [
+      "SEARCH tickets USING COVERING INDEX ix_tickets_phone_status (customer_phone=? AND status=?)"
+    ]
+  }
+}

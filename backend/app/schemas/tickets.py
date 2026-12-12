@@ -1,8 +1,8 @@
-from datetime import datetime
 from enum import StrEnum
 
 from pydantic import BaseModel
 
+from app.schemas.common import ISTDateTime
 from app.schemas.orders import OrderOut
 
 
@@ -26,7 +26,7 @@ class TicketOut(BaseModel):
     ticket_id: str
     customer_phone: str
     customer_name: str | None
-    created_at: datetime
+    created_at: ISTDateTime
     channel: str
     message: str
     status: str
@@ -50,4 +50,4 @@ class MultiOpenCustomer(BaseModel):
     customer_name: str | None
     open_ticket_count: int
     ticket_ids: list[str]
-    last_ticket_at: datetime
+    last_ticket_at: ISTDateTime

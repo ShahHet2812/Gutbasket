@@ -1,6 +1,7 @@
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Ticket
@@ -24,14 +25,23 @@ class TicketRepository:
         return stmt
 
     def list_filtered(
-        self, status: str | None, phone: str | None, offset: int, limit: int
+        self,
+        status: str | None,
+        phone: str | None,
+        before: tuple[datetime, str] | None,
+        limit: int,
     ) -> Sequence[Ticket]:
-        stmt = (
-            self._filtered(status, phone)
-            .order_by(Ticket.created_at.desc(), Ticket.ticket_id.desc())
-            .offset(offset)
-            .limit(limit)
-        )
+        """Newest first; keyset on (created_at, ticket_id) descending."""
+        stmt = self._filtered(status, phone)
+        if before is not None:
+            created_at, ticket_id = before
+            stmt = stmt.where(
+                or_(
+                    Ticket.created_at < created_at,
+                    and_(Ticket.created_at == created_at, Ticket.ticket_id < ticket_id),
+                )
+            )
+        stmt = stmt.order_by(Ticket.created_at.desc(), Ticket.ticket_id.desc()).limit(limit)
         return self.session.scalars(stmt).all()
 
     def count(self, status: str | None, phone: str | None) -> int:

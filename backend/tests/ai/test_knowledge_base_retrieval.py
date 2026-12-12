@@ -37,16 +37,50 @@ def test_original_entries_preserved_verbatim() -> None:
         assert entries[kb_id].text == text
 
 
-def test_at_least_15_additional_entries() -> None:
+def test_added_entries_within_brief_range() -> None:
+    # The brief asks for the 5 originals plus 10–15 of our own.
     entries = load_knowledge_base(KB)
-    assert len([e for e in entries if e.id not in ORIGINAL_TEXT]) >= 15
+    added = [e for e in entries if e.id not in ORIGINAL_TEXT]
+    assert set(ORIGINAL_TEXT) <= {e.id for e in entries}
+    assert 10 <= len(added) <= 15
+
+
+def test_retired_entries_are_not_in_the_active_corpus() -> None:
+    # baseline.py globs every file in kb/, so extra fixtures must live elsewhere.
+    retired = REPO_ROOT / "backend" / "tests" / "fixtures" / "kb_retired"
+    active_ids = {e.id for e in load_knowledge_base(KB)}
+    assert all(json.loads(p.read_text())["id"] not in active_ids for p in retired.glob("*.json"))
+    files = sorted(KB.iterdir())
+    assert len(files) == 20
+    assert all(json.loads(p.read_text())["id"] == p.stem for p in files)
 
 
 def test_kb_covers_required_topics() -> None:
     topics = {e.topic for e in load_knowledge_base(KB)}
-    for topic in ("returns", "refunds", "shipping", "delivery", "payment", "discounts",
-                  "cancellations", "products", "ingredients", "shelf-life", "support"):  # fmt: skip
+    # brief: brewing, storage, caffeine, products, offers and orders
+    for topic in ("brewing", "storage", "caffeine", "products", "discounts", "orders",
+                  "returns", "refunds", "shipping", "delivery", "payment", "cancellations",
+                  "ingredients", "shelf-life", "support"):  # fmt: skip
         assert topic in topics
+
+
+def test_kb_facts_agree_with_the_order_data() -> None:
+    from scripts.generate_data import FREE_SHIPPING_THRESHOLD, PRODUCTS, SHIPPING_FEE
+
+    entries = {e.id: e.text for e in load_knowledge_base(KB)}
+    for price in PRODUCTS.values():
+        assert f"₹{price}" in entries["kb-012"]
+    assert f"₹{FREE_SHIPPING_THRESHOLD}" in entries["kb-008"]
+    assert f"₹{SHIPPING_FEE}" in entries["kb-008"]
+    assert "FIRSTBREW" in entries["kb-011"] and "10%" in entries["kb-011"]
+    assert "cannot be combined" in entries["kb-011"]
+
+
+def test_kb_entries_have_no_blank_or_duplicate_text() -> None:
+    entries = load_knowledge_base(KB)
+    assert len({e.text for e in entries}) == len(entries)
+    assert all(e.text.strip() == e.text and len(e.text) > 40 for e in entries)
+    assert all(all(k.strip() for k in e.keywords) for e in entries)
 
 
 def test_kb_rejects_missing_fields(tmp_path: Path) -> None:
@@ -133,6 +167,28 @@ def test_hinglish_brewing_retrieves_recipe(retriever: Retriever) -> None:
 )  # fmt: skip
 def test_off_topic_is_not_confident(retriever: Retriever, question: str) -> None:
     assert retriever.retrieve(question).confident is False
+
+
+# Paraphrases that are deliberately NOT in eval/questions.txt, so routing is not tuned to it.
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("What ratio of coffee to water should I use for cold brew?", "kb-002"),
+        ("how many days is an opened bottle good for", "kb-001"),
+        ("beans kaise store karein?", "kb-001"),
+        ("Is there any discount for new customers?", "kb-011"),
+        ("Do you sell decaf?", "kb-012"),
+        ("What is the delivery charge on small orders?", "kb-008"),
+        ("Do you take cash on delivery?", "kb-010"),
+        ("refund kitne din mein aayega?", "kb-007"),
+    ],
+)
+def test_paraphrases_retrieve_the_right_entry(
+    retriever: Retriever, question: str, expected: str
+) -> None:
+    result = retriever.retrieve(question)
+    assert result.confident, question
+    assert expected in [se.entry.id for se in result.entries], question
 
 
 def test_forced_entry_is_included_first(retriever: Retriever) -> None:

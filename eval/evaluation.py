@@ -1,15 +1,20 @@
-"""Brew Buddy evaluation CLI.
+"""Brew Buddy evaluation CLI (run from backend/ with the virtualenv active).
 
-  python ../eval/evaluation.py run      # both versions on eval/questions.txt -> results/*.json
-  python ../eval/evaluation.py grade    # mark each answer good/bad by hand (eval/expected.md)
-  python ../eval/evaluation.py report   # recompute comparison.json and print the README table
+  python ../eval/evaluation.py run --provider mock                # offline rehearsal, no cost
+  python ../eval/evaluation.py plan                               # live: worst-case ₹ before spending
+  python ../eval/evaluation.py run --max-spend-inr 20 --yes       # live: provider/model from backend/.env
+  python ../eval/evaluation.py grade [--blind]                    # grade all 30 answers by hand
+  python ../eval/evaluation.py report                             # README table for the published run
+  python ../eval/evaluation.py list                               # every stored run
 
-Run from backend/ with the virtualenv active. The provider/model come from backend/.env
-(LLM_PROVIDER, LLM_MODEL); override with --provider / --model.
+Each run is stored under results/runs/<run_id>/. results/comparison.json mirrors the latest
+complete live run, or the latest mock run if there is no live one. Use --results-dir to keep
+a rehearsal away from the committed results.
 """
 
 import argparse
 import json
+import random
 import sys
 from pathlib import Path
 
@@ -18,123 +23,268 @@ sys.path.insert(0, str(BACKEND))
 
 from app.core.config import Settings, get_settings  # noqa: E402
 from app.services.ai.evaluation import (  # noqa: E402
-    BASELINE_FILE,
     COMPARISON_FILE,
     GRADES_FILE,
-    OPTIMIZED_FILE,
+    RUNS_DIR,
     VERSIONS,
-    build_comparison,
+    EvaluationError,
+    load_grades,
+    plan_live_run,
+    published_run_id,
+    read_latest,
+    rebuild_run,
     run_evaluation,
 )
-from app.services.ai.pricing import load_pricing  # noqa: E402
+from app.services.ai.providers import build_provider  # noqa: E402
+
+UNAVAILABLE = "Unavailable"
 
 
 def _settings(args: argparse.Namespace) -> Settings:
-    overrides = {}
+    overrides: dict[str, object] = {}
     if getattr(args, "provider", None):
         overrides["llm_provider"] = args.provider
     if getattr(args, "model", None):
         overrides["llm_model"] = args.model
+    if getattr(args, "results_dir", None):
+        overrides["results_dir"] = args.results_dir.resolve()
     return get_settings().model_copy(update=overrides)
 
 
-def _fmt(value: object, suffix: str = "") -> str:
-    return "pending" if value is None else f"{value}{suffix}"
+def _num(value: float | None, digits: int, reason: str) -> str:
+    return f"{UNAVAILABLE} ({reason})" if value is None else f"{value:,.{digits}f}"
 
 
 def markdown_table(c: dict) -> str:
     live = c["is_live_benchmark"]
-    tag = "" if live else " (est.)"
+    why = (
+        "mock run"
+        if not live
+        else ("incomplete run" if c["status"] != "complete" else "not measured")
+    )
     rows = [
-        "| Version | Avg input tokens | Avg output tokens | Est. cost per 1,000 questions (₹) | Avg latency (s) | Good answers (out of 15) | LLM calls |",
+        "| Version | Mean input tokens | Mean output tokens | Est. ₹ per 1,000 questions | Mean latency (s) | Good answers (of 15) | Provider calls |",
         "|---|---|---|---|---|---|---|",
     ]
-    for name, key in (("Baseline", "baseline"), ("Optimised", "optimized")):
+    for name, key in (("Baseline (starter)", "baseline"), ("Optimised", "optimized")):
         s = c[key]
-        # Mock output is canned text, so output tokens, latency and cost are not meaningful.
-        out_tok = _fmt(s["avg_output_tokens"]) if live else "n/a (mock)"
-        latency = _fmt(s["avg_latency_s"]) if live else "n/a (mock)"
-        cost = _fmt(s["cost_per_1000_inr"]) if live else "n/a (mock)"
+        tokens_in = _num(s["mean_input_tokens"], 1, "unknown usage") + ("" if live else " (est.)")
+        problems = c["quality"].get("problems") or ["not graded yet"]
+        good = (
+            f"{s['good_answers']}" if s["good_answers"] is not None
+            else f"Pending ({problems[0]})"
+        )  # fmt: skip
+        calls = f"{s['provider_successes']} of {s['questions']} (attempts {s['provider_attempts']}, retries {s['retries']}, failures {s['failures']})"
         rows.append(
-            f"| {name} | {_fmt(s['avg_input_tokens'])}{tag} | {out_tok} | {cost} | {latency} | "
-            f"{_fmt(s['good_answers'])} | {s['llm_calls']}/{s['questions']} |"
+            f"| {name} | {tokens_in} | {_num(s['mean_output_tokens'], 1, why)} | "
+            f"{_num(s['inr_per_1000'], 2, why)} | {_num(s['mean_latency_s'], 2, why)} | {good} | {calls} |"
         )
     header = (
-        f"Provider: `{c['provider']}`, model: `{c['model']}`, run `{c['run_id']}`, "
-        f"live benchmark: **{'yes' if live else 'NO (offline mock run)'}**"
+        f"Run `{c['run_id']}` ({c['kind']}, {c['status']}) · provider `{c['provider']}` · model "
+        f"`{c['model']}` · revision `{c['revision']}` · started {c['started_at']}"
     )
-    return header + "\n\n" + "\n".join(rows)
+    lines = [header, "", *rows, "", f"Verdict: {c['verdict']['summary']}"]
+    if c.get("savings_pct") is not None:
+        lines.append(
+            f"Cost change: {c['savings_pct']:.1f}% lower per 1,000 questions (n = 15 questions)."
+        )
+    for reason in c["incomplete_reasons"]:
+        lines.append(f"Incomplete: {reason}")
+    for note in c["notes"]:
+        lines.append(f"Note: {note}")
+    return "\n".join(lines)
+
+
+def per_question_table(c: dict) -> str:
+    rows = [
+        "| # | Category | Optimised route | Baseline in-tokens | Optimised in-tokens | Baseline grade | Optimised grade |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for q in c["per_question"]:
+        rows.append(
+            f"| {q['id']} | {q['category'] or ''} | {q['optimized_route']} | {q['baseline_input_tokens']} | "
+            f"{q['optimized_input_tokens']} | {q['baseline_grade'] or '-'} | {q['optimized_grade'] or '-'} |"
+        )
+    return "\n".join(rows)
+
+
+def _run_id(args: argparse.Namespace, settings: Settings) -> str:
+    run_id = args.run or published_run_id(settings.results_dir)
+    if not run_id:
+        sys.exit("No runs yet. Start with: python ../eval/evaluation.py run --provider mock")
+    if not (settings.results_dir / RUNS_DIR / run_id).is_dir():
+        sys.exit(f"Run {run_id} not found under {settings.results_dir / RUNS_DIR}")
+    return run_id
+
+
+def cmd_plan(args: argparse.Namespace) -> None:
+    settings = _settings(args)
+    try:
+        plan = plan_live_run(settings, args.max_spend_inr)
+    except EvaluationError as exc:
+        sys.exit(f"Live run not allowed: {exc}")
+    print(f"Provider {settings.llm_provider}, model {settings.llm_model}")
+    print(
+        f"Worst-case cost of one paired run (both versions, every call retried): ₹{plan.upper_bound_inr:.2f}"
+    )
+    print(
+        f"Spend already recorded in the ledger: ₹{plan.prior_spend_inr:.2f}; limit ₹{plan.limit_inr:.2f}"
+    )
+    print(
+        "Allowed." if plan.allowed else "NOT allowed: raise --max-spend-inr deliberately or stop."
+    )
 
 
 def cmd_run(args: argparse.Namespace) -> None:
     settings = _settings(args)
-    versions = tuple(args.only) if args.only else VERSIONS
-    if settings.llm_provider != "mock" and not settings.api_key_configured:
-        sys.exit(
-            f"No API key configured for provider '{settings.llm_provider}'. See backend/.env.example."
+    if settings.llm_provider != "mock":
+        try:
+            plan = plan_live_run(settings, args.max_spend_inr)
+        except EvaluationError as exc:
+            sys.exit(f"Live run not allowed: {exc}")
+        print(
+            f"Worst-case cost ₹{plan.upper_bound_inr:.2f}; recorded so far ₹{plan.prior_spend_inr:.2f}; limit ₹{plan.limit_inr:.2f}"
         )
-    comparison = run_evaluation(settings, versions=versions)
+        if not plan.allowed:
+            sys.exit("Refusing: the worst case would exceed the spend limit.")
+        if not args.yes:
+            sys.exit("This makes paid API calls. Re-run with --yes to confirm.")
+    provider = build_provider(settings)
+    try:
+        comparison = run_evaluation(
+            settings,
+            provider=provider,
+            spend_limit_inr=args.max_spend_inr if provider.reports_usage else None,
+        )
+    except EvaluationError as exc:
+        sys.exit(f"Evaluation refused: {exc}")
+    finally:
+        provider.close()
     print(markdown_table(comparison))
-    for note in comparison["notes"]:
-        print("NOTE:", note)
+
+
+def _show(row: dict, label: str) -> None:
+    print(f"  [{label}] route={row['route']} sources={[s['id'] for s in row['sources']]}")
+    print("   ", (row["answer"] or f"(error: {row['error']})").replace("\n", "\n    "), "\n")
+
+
+def _ask(prompt: str) -> tuple[str, str] | None:
+    while True:
+        choice = input(prompt).strip().lower()
+        if choice == "q":
+            return None
+        if choice == "g":
+            return "good", ""
+        if choice == "b":
+            reason = input("    reason (one line): ").strip()
+            if reason:
+                return "bad", reason
+            print("    a bad grade needs a reason")
 
 
 def cmd_grade(args: argparse.Namespace) -> None:
     settings = _settings(args)
-    results_dir = settings.results_dir
-    runs = {
-        v: json.loads((results_dir / f).read_text(encoding="utf-8"))
-        for v, f in (("baseline", BASELINE_FILE), ("optimized", OPTIMIZED_FILE))
+    run_id = _run_id(args, settings)
+    run_dir = settings.results_dir / RUNS_DIR / run_id
+    rows = {
+        v: json.loads((run_dir / f"{v}.json").read_text(encoding="utf-8"))["rows"] for v in VERSIONS
     }
-    run_id = runs["optimized"]["meta"]["run_id"]
-    path = results_dir / GRADES_FILE
-    existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    grades = existing if existing.get("run_id") == run_id else {"run_id": run_id}
-    print("Grade against eval/expected.md. g = good, b = bad, s = skip, q = save and quit.\n")
-    for version in VERSIONS:
-        grades.setdefault(version, {})
-        for row in runs[version]["results"]:
-            key = str(row["id"])
-            if grades[version].get(key) in ("good", "bad"):
-                continue
-            print(f"--- [{version}] Q{key}: {row['question']}")
-            print(
-                f"route={row.get('route', 'llm')} sources={[s['id'] for s in row.get('sources', [])]}"
-            )
-            print(row.get("answer") or f"(error: {row.get('error')})", "\n")
-            choice = input("good/bad? [g/b/s/q] ").strip().lower()
-            if choice == "q":
-                break
-            if choice in ("g", "b"):
-                grades[version][key] = "good" if choice == "g" else "bad"
-        else:
+    path = run_dir / GRADES_FILE
+    existing, _ = load_grades(run_dir, run_id)
+    grades = existing or {v: {} for v in VERSIONS}
+    print(
+        f"Grading run {run_id} against eval/expected.md. g = good, b = bad (needs a reason), q = save and quit."
+    )
+    if args.blind:
+        print("Blind mode: the two answers are shown as A and B in random order.\n")
+    stop = False
+    for b_row, o_row in zip(rows["baseline"], rows["optimized"], strict=True):
+        qid = str(b_row["id"])
+        pending = [v for v in VERSIONS if qid not in grades[v]]
+        if not pending:
             continue
-        break
-    path.write_text(json.dumps(grades, indent=2) + "\n", encoding="utf-8")
-    print(f"saved {path}")
+        print(f"--- Q{qid}: {b_row['question']}")
+        pair = [("baseline", b_row), ("optimized", o_row)]
+        if args.blind:
+            random.Random(f"{run_id}:{qid}").shuffle(pair)
+        labels = {
+            version: (chr(65 + n) if args.blind else version) for n, (version, _) in enumerate(pair)
+        }
+        for version, row in pair:
+            _show(row, labels[version])
+        for version, _ in pair:
+            if version not in pending:
+                continue
+            answer = _ask(f"  {labels[version]} good/bad? [g/b/q] ")
+            if answer is None:
+                stop = True
+                break
+            grades[version][qid] = {"grade": answer[0], "reason": answer[1]}
+        if stop:
+            break
+    path.write_text(
+        json.dumps({"run_id": run_id, "grader": "human", "grades": grades}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    comparison = rebuild_run(settings.results_dir, run_id, settings)
+    print(f"saved {path}; quality status: {comparison['quality']['status']}")
 
 
 def cmd_report(args: argparse.Namespace) -> None:
     settings = _settings(args)
-    comparison = build_comparison(settings.results_dir, load_pricing(settings.pricing_file))
-    (settings.results_dir / COMPARISON_FILE).write_text(
-        json.dumps(comparison, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    run_id = _run_id(args, settings)
+    comparison = rebuild_run(settings.results_dir, run_id, settings)
     print(markdown_table(comparison))
-    for note in comparison["notes"]:
-        print("NOTE:", note)
+    print()
+    print(per_question_table(comparison))
+
+
+def cmd_list(args: argparse.Namespace) -> None:
+    settings = _settings(args)
+    latest = read_latest(settings.results_dir)
+    print("pointers:", json.dumps(latest))
+    for run_dir in sorted((settings.results_dir / RUNS_DIR).glob("*")):
+        path = run_dir / COMPARISON_FILE
+        if path.exists():
+            c = json.loads(path.read_text(encoding="utf-8"))
+            print(
+                f"{c['run_id']}  {c['kind']:4}  {c['status']:10}  {c['provider']}/{c['model']}  quality={c['quality']['status']}"
+            )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Brew Buddy evaluation")
     sub = parser.add_subparsers(dest="command", required=True)
-    run = sub.add_parser("run", help="run baseline and optimised versions")
+
+    def common(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
+        p.add_argument("--results-dir", type=Path, help="defaults to the repo's results/")
+        return p
+
+    run = common(sub.add_parser("run", help="run baseline and optimised versions"))
     run.add_argument("--provider", choices=["gemini", "openai", "mock"])
     run.add_argument("--model")
-    run.add_argument("--only", nargs="+", choices=list(VERSIONS))
+    run.add_argument(
+        "--max-spend-inr", type=float, default=20.0, help="stop limit incl. earlier runs"
+    )
+    run.add_argument("--yes", action="store_true", help="confirm paid calls for a live provider")
     run.set_defaults(func=cmd_run)
-    sub.add_parser("grade", help="grade answers by hand").set_defaults(func=cmd_grade)
-    sub.add_parser("report", help="rebuild comparison.json").set_defaults(func=cmd_report)
+
+    plan = common(sub.add_parser("plan", help="worst-case cost of a live run; no calls made"))
+    plan.add_argument("--provider", choices=["gemini", "openai"])
+    plan.add_argument("--model")
+    plan.add_argument("--max-spend-inr", type=float, default=20.0)
+    plan.set_defaults(func=cmd_plan)
+
+    grade = common(sub.add_parser("grade", help="grade answers by hand"))
+    grade.add_argument("--run", help="run id (defaults to the published run)")
+    grade.add_argument("--blind", action="store_true", help="hide which version wrote each answer")
+    grade.set_defaults(func=cmd_grade)
+
+    report = common(sub.add_parser("report", help="rebuild and print the comparison"))
+    report.add_argument("--run", help="run id (defaults to the published run)")
+    report.set_defaults(func=cmd_report)
+
+    common(sub.add_parser("list", help="list stored runs")).set_defaults(func=cmd_list)
     args = parser.parse_args()
     args.func(args)
 

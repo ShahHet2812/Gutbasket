@@ -1,7 +1,11 @@
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
-import { api } from '../services/api'
-import type { SearchType } from '../types/api'
+import { api, type OrderFlag } from '../services/api'
+import type { CursorPage, SearchType, TicketStatusFilter } from '../types/api'
+
+const nextCursor = <T>(last: CursorPage<T>) => last.next_cursor ?? undefined
+
+export const useMe = () => useQuery({ queryKey: ['me'], queryFn: api.me, staleTime: Infinity })
 
 export const useDashboardStats = () =>
   useQuery({ queryKey: ['dashboard', 'stats'], queryFn: api.dashboardStats })
@@ -19,18 +23,20 @@ export const useOrderSearch = (q: string, type: SearchType) =>
     retry: false,
   })
 
-export const useDelayedOrders = (page: number, pageSize = 10) =>
-  useQuery({
-    queryKey: ['orders', 'delayed', page, pageSize],
-    queryFn: () => api.delayedOrders(page, pageSize),
-    placeholderData: keepPreviousData,
+export const useFlaggedOrders = (flag: OrderFlag, limit = 10) =>
+  useInfiniteQuery({
+    queryKey: ['orders', 'flags', flag, limit],
+    queryFn: ({ pageParam }) => api.flaggedOrders(flag, pageParam, limit),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
   })
 
-export const useTickets = (status: 'open' | 'closed' | 'all', page: number) =>
-  useQuery({
-    queryKey: ['tickets', status, page],
-    queryFn: () => api.tickets(status, page),
-    placeholderData: keepPreviousData,
+export const useTickets = (status: TicketStatusFilter, phone?: string) =>
+  useInfiniteQuery({
+    queryKey: ['tickets', status, phone ?? null],
+    queryFn: ({ pageParam }) => api.tickets(status, { cursor: pageParam, phone }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextCursor,
   })
 
 export const useTicket = (id: string | null) =>

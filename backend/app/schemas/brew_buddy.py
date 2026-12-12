@@ -2,6 +2,15 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+Route = Literal[
+    "llm",
+    "order_handover",
+    "medical_referral",
+    "out_of_scope",
+    "error_fallback",
+    "budget_exhausted",
+]
+
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
@@ -18,24 +27,35 @@ class SourceOut(BaseModel):
     id: str
     title: str
     score: float
+    kind: Literal["retrieved", "policy"]
 
 
 class ChatResponse(BaseModel):
+    """Staff view: the answer plus how it was produced. Not for customer-facing surfaces."""
+
     answer: str
-    route: Literal["llm", "order_handover", "out_of_scope", "error_fallback"]
+    route: Route
     sources: list[SourceOut]
     llm_called: bool
     cached: bool
     medical: bool
-    input_tokens: int
-    output_tokens: int
-    usage_source: Literal["provider", "estimated", "none"]
+    provider_attempts: int
+    retries: int
+    input_tokens: int | None
+    output_tokens: int | None
+    usage_source: Literal["provider", "estimated", "none", "unknown"]
     latency_s: float
     cost_usd: float | None
     cost_inr: float | None
     provider: str
     model: str
     error: str | None
+
+
+class PublicChatResponse(BaseModel):
+    """Customer view: the answer only. Routing, sources, usage and cost stay internal."""
+
+    answer: str
 
 
 class BrewBuddyHealth(BaseModel):
@@ -45,3 +65,6 @@ class BrewBuddyHealth(BaseModel):
     kb_entries: int
     cache_enabled: bool
     mock_mode: bool
+    provider_status: Literal["ok", "degraded", "offline_mock"]
+    daily_budget_inr: float
+    spent_today_inr: float

@@ -1,0 +1,69 @@
+{
+  "machine": "Linux 7.2.6-76070206-generic x86_64",
+  "python": "3.12.3",
+  "sqlalchemy": "2.0.36",
+  "repeat": 50,
+  "warmup": 5,
+  "routes": [
+    {
+      "route": "/api/dashboard/stats",
+      "median_ms": 2.46,
+      "p95_ms": 2.81,
+      "queries": 7
+    },
+    {
+      "route": "/api/orders/search?q=9876500011",
+      "median_ms": 1.56,
+      "p95_ms": 1.89,
+      "queries": 2
+    },
+    {
+      "route": "/api/orders/search?q=DB10231",
+      "median_ms": 1.69,
+      "p95_ms": 1.89,
+      "queries": 3
+    },
+    {
+      "route": "/api/orders/search?q=DL883201",
+      "median_ms": 1.68,
+      "p95_ms": 1.98,
+      "queries": 3
+    },
+    {
+      "route": "/api/orders/search?q=DB99999",
+      "median_ms": 1.13,
+      "p95_ms": 1.35,
+      "queries": 1
+    },
+    {
+      "route": "/api/orders/flags/delayed",
+      "median_ms": 1.8,
+      "p95_ms": 2.07,
+      "queries": 2
+    },
+    {
+      "route": "/api/tickets?status=open",
+      "median_ms": 2.75,
+      "p95_ms": 4.43,
+      "queries": 4
+    },
+    {
+      "route": "/api/tickets/T501/suggested-reply",
+      "median_ms": 1.91,
+      "p95_ms": 2.25,
+      "queries": 4
+    },
+    {
+      "route": "/api/tickets/flags/multiple-open",
+      "median_ms": 2.66,
+      "p95_ms": 4.2,
+      "queries": 3
+    },
+    {
+      "route": "/api/dashboard/analytics",
+      "median_ms": 2.47,
+      "p95_ms": 4.39,
+      "queries": 5
+    }
+  ]
+}

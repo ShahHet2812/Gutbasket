@@ -13,7 +13,9 @@ def build_engine(database_url: str) -> Engine:
         if ":memory:" in database_url or database_url == "sqlite://":
             # One shared connection: fine for sequential tests, unsafe for a server handling concurrent requests.
             kwargs["poolclass"] = StaticPool
-    engine = create_engine(database_url, **kwargs)
+    # hide_parameters: SQL errors would otherwise embed bound values (phone numbers) in
+    # exception messages and therefore in logs.
+    engine = create_engine(database_url, hide_parameters=True, **kwargs)
 
     if database_url.startswith("sqlite"):
 

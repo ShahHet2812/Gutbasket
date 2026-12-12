@@ -1,39 +1,40 @@
-import { AlertTriangle, CheckCircle2, Package, RotateCcw, Truck, Users } from 'lucide-react'
+import {
+  CheckCircle2,
+  CircleHelp,
+  Clock,
+  Package,
+  RotateCcw,
+  TriangleAlert,
+  Truck,
+  Users,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import type { Order } from '../types/api'
 import { cx } from '../utils/cx'
+import { plural } from '../utils/format'
+
+const base =
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset'
+const neutral = 'bg-sunken text-ink ring-line'
 
 const STATUS: Record<string, { label: string; className: string; icon: ReactNode }> = {
-  packed: {
-    label: 'Packed',
-    className: 'bg-amber-50 text-amber-800 ring-amber-200',
-    icon: <Package className="size-3.5" aria-hidden />,
-  },
+  packed: { label: 'Packed', className: neutral, icon: <Package className="size-3.5" aria-hidden /> },
   shipped: {
     label: 'Shipped',
-    className: 'bg-sky-50 text-sky-800 ring-sky-200',
+    className: 'bg-surface text-ink ring-line-strong',
     icon: <Truck className="size-3.5" aria-hidden />,
   },
   delivered: {
     label: 'Delivered',
-    className: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+    className: 'bg-primary-soft text-primary-strong ring-primary/30',
     icon: <CheckCircle2 className="size-3.5" aria-hidden />,
   },
-  returned: {
-    label: 'Returned',
-    className: 'bg-ink-100 text-ink-700 ring-ink-200',
-    icon: <RotateCcw className="size-3.5" aria-hidden />,
-  },
+  returned: { label: 'Returned', className: neutral, icon: <RotateCcw className="size-3.5" aria-hidden /> },
 }
 
-const base = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset'
-
 export function StatusBadge({ status }: { status: string }) {
-  const s = STATUS[status] ?? {
-    label: status.replace(/_/g, ' '),
-    className: 'bg-ink-100 text-ink-700 ring-ink-200',
-    icon: null,
-  }
+  const s = STATUS[status] ?? { label: status.replace(/_/g, ' '), className: neutral, icon: null }
   return (
     <span className={cx(base, s.className)}>
       {s.icon}
@@ -42,22 +43,42 @@ export function StatusBadge({ status }: { status: string }) {
   )
 }
 
-export function DelayedBadge({ days }: { days: number }) {
-  return (
-    <span
-      className={cx(base, 'bg-red-50 text-red-700 ring-red-200')}
-      title="Shipped more than 7 days ago and not yet delivered"
-    >
-      <AlertTriangle className="size-3.5" aria-hidden />
-      Delayed · ordered {days} days ago
-    </span>
-  )
+/** Transit state for shipped orders; nothing for orders that are not in transit. */
+export function DelayBadge({ order }: { order: Order }) {
+  if (order.delay_state === 'delayed') {
+    return (
+      <span className={cx(base, 'bg-error-soft text-error ring-error/30')}>
+        <TriangleAlert className="size-3.5" aria-hidden />
+        Delayed · dispatched {plural(order.days_since_shipped ?? 0, 'day')} ago
+      </span>
+    )
+  }
+  if (order.delay_state === 'dispatch_unknown') {
+    return (
+      <span
+        className={cx(base, 'bg-warn-soft text-warn ring-warn/30')}
+        title="Shipped, but no dispatch date is on record, so the delay cannot be confirmed"
+      >
+        <CircleHelp className="size-3.5" aria-hidden />
+        Dispatch date unavailable
+      </span>
+    )
+  }
+  if (order.delay_state === 'in_transit') {
+    return (
+      <span className={cx(base, neutral)}>
+        <Clock className="size-3.5" aria-hidden />
+        In transit · {plural(order.days_since_shipped ?? 0, 'day')}
+      </span>
+    )
+  }
+  return null
 }
 
 export function MissingTrackingBadge() {
   return (
-    <span className={cx(base, 'bg-orange-50 text-orange-800 ring-orange-200')}>
-      <AlertTriangle className="size-3.5" aria-hidden />
+    <span className={cx(base, 'bg-warn-soft text-warn ring-warn/30')}>
+      <TriangleAlert className="size-3.5" aria-hidden />
       Tracking missing
     </span>
   )
@@ -65,7 +86,7 @@ export function MissingTrackingBadge() {
 
 export function MultiTicketBadge({ count }: { count: number }) {
   return (
-    <span className={cx(base, 'bg-violet-50 text-violet-800 ring-violet-200')}>
+    <span className={cx(base, 'bg-accent-soft text-accent ring-accent/30')}>
       <Users className="size-3.5" aria-hidden />
       {count} open tickets
     </span>
@@ -73,5 +94,5 @@ export function MultiTicketBadge({ count }: { count: number }) {
 }
 
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cx(base, 'bg-ink-50 text-ink-600 ring-ink-200', className)}>{children}</span>
+  return <span className={cx(base, neutral, className)}>{children}</span>
 }

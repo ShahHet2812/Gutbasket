@@ -19,5 +19,6 @@ class Ticket(Base):
 
     __table_args__ = (
         Index("ix_tickets_phone_status", "customer_phone", "status"),
-        Index("ix_tickets_status_created", "status", "created_at"),
+        # Ticket queue: status filter, newest first, ties by ticket_id (keyset pagination).
+        Index("ix_tickets_status_created_id", "status", "created_at", "ticket_id"),
     )

@@ -1,21 +1,49 @@
 import hashlib
+import re
 import threading
 from collections import OrderedDict
+from dataclasses import dataclass
 from typing import Generic, TypeVar
 
 V = TypeVar("V")
+
+# Phone numbers, order IDs, AWBs and emails make a message personal; such answers are never
+# shared through the cache.
+_PERSONAL = re.compile(r"\d{5,}|\bDB\d{3,}\b|[\w.+-]+@[\w-]+\.\w+", re.IGNORECASE)
 
 
 def normalize_question(question: str) -> str:
     return " ".join(question.lower().split()).strip(" ?!.")
 
 
-def make_cache_key(
-    question: str, provider: str, model: str, prompt_version: str, kb_ids: list[str]
-) -> str:
-    """Key covers everything that changes the answer: text, model, prompt and KB context."""
+def is_cacheable_question(question: str) -> bool:
+    return not _PERSONAL.search(question)
+
+
+@dataclass(frozen=True)
+class CacheContext:
+    """Everything besides the question that changes the answer."""
+
+    provider: str
+    model: str
+    prompt_version: str
+    kb_hash: str
+    locale: str
+    market: str
+
+
+def make_cache_key(question: str, context: CacheContext, kb_ids: list[str]) -> str:
     raw = "|".join(
-        [normalize_question(question), provider, model, prompt_version, ",".join(kb_ids)]
+        [
+            normalize_question(question),
+            context.provider,
+            context.model,
+            context.prompt_version,
+            context.kb_hash,
+            context.locale,
+            context.market,
+            ",".join(kb_ids),
+        ]
     )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -25,11 +53,15 @@ class LRUCache(Generic[V]):
         self.max_entries = max_entries
         self._data: OrderedDict[str, V] = OrderedDict()
         self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
 
     def get(self, key: str) -> V | None:
         with self._lock:
             if key not in self._data:
+                self.misses += 1
                 return None
+            self.hits += 1
             self._data.move_to_end(key)
             return self._data[key]
 
@@ -39,6 +71,10 @@ class LRUCache(Generic[V]):
             self._data.move_to_end(key)
             while len(self._data) > self.max_entries:
                 self._data.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
 
     def __len__(self) -> int:
         return len(self._data)

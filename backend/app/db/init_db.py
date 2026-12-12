@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.base import Base
 from app.models import Order, Ticket
+from app.utils.clock import to_business_time
 from app.utils.phone import normalize_phone
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,8 @@ class ImportResult:
 
 
 def create_schema(engine: Engine) -> None:
+    """Tests only: build the schema straight from the models. Real databases use
+    app.db.migrations.upgrade (a test checks the two produce the same schema)."""
     Base.metadata.create_all(engine)
 
 
@@ -45,7 +48,7 @@ def _parse_order_row(row: dict[str, str]) -> dict[str, Any]:
         "order_id": row["order_id"].strip().upper(),
         "customer_phone": phone,
         "customer_name": row["customer_name"].strip(),
-        "created_at": datetime.fromisoformat(row["created_at"].strip()),
+        "created_at": to_business_time(datetime.fromisoformat(row["created_at"].strip())),
         "status": row["status"].strip().lower(),
         "courier": _blank_to_none(row.get("courier")),
         "awb": (_blank_to_none(row.get("awb")) or "").upper() or None,
@@ -62,7 +65,7 @@ def _parse_ticket_row(row: dict[str, str]) -> dict[str, Any]:
     return {
         "ticket_id": row["ticket_id"].strip().upper(),
         "customer_phone": phone,
-        "created_at": datetime.fromisoformat(row["created_at"].strip()),
+        "created_at": to_business_time(datetime.fromisoformat(row["created_at"].strip())),
         "channel": row["channel"].strip().lower(),
         "message": row["message"].strip(),
         "status": row["status"].strip().lower(),
@@ -107,14 +110,52 @@ def import_tickets(session_factory: sessionmaker[Session], path: Path) -> Import
     return ImportResult(len(rows), inserted)
 
 
+def import_shipment_events(session_factory: sessionmaker[Session], path: Path) -> ImportResult:
+    """Fill orders.shipped_at from a dispatch-events file (order_id, shipped_at, source).
+
+    Only empty dispatch dates are filled, so re-running never overwrites newer data. Rows for
+    unknown orders, or dispatched before the order was created, are rejected.
+    """
+    rows = _read_csv(path)
+    events = {}
+    for row in rows:
+        shipped_at = to_business_time(datetime.fromisoformat(row["shipped_at"].strip()))
+        events[row["order_id"].strip().upper()] = shipped_at
+    updated = 0
+    with session_factory.begin() as session:
+        orders = session.scalars(select(Order).where(Order.order_id.in_(list(events)))).all()
+        found = {o.order_id: o for o in orders}
+        unknown = sorted(set(events) - set(found))
+        if unknown:
+            raise ValueError(f"shipment events for unknown orders: {unknown[:5]}")
+        for order_id, shipped_at in events.items():
+            order = found[order_id]
+            if shipped_at < order.created_at:
+                raise ValueError(f"order {order_id} dispatched before it was created")
+            if order.shipped_at is None:
+                order.shipped_at = shipped_at
+                updated += 1
+    logger.info("shipment_events_imported", extra={"rows_read": len(rows), "rows_updated": updated})
+    return ImportResult(len(rows), updated)
+
+
 def is_empty(session_factory: sessionmaker[Session]) -> bool:
     with session_factory() as session:
         return not session.scalar(select(func.count()).select_from(Order))
 
 
+SHIPMENT_EVENTS_FILE = "shipment_events.csv"
+
+
 def seed_from_csv(
     session_factory: sessionmaker[Session], data_dir: Path
-) -> tuple[ImportResult, ImportResult]:
-    orders = import_orders(session_factory, data_dir / "orders.csv")
-    tickets = import_tickets(session_factory, data_dir / "tickets.csv")
-    return orders, tickets
+) -> dict[str, ImportResult]:
+    results = {
+        "orders": import_orders(session_factory, data_dir / "orders.csv"),
+        "tickets": import_tickets(session_factory, data_dir / "tickets.csv"),
+    }
+    if (data_dir / SHIPMENT_EVENTS_FILE).exists():
+        results["shipment_events"] = import_shipment_events(
+            session_factory, data_dir / SHIPMENT_EVENTS_FILE
+        )
+    return results

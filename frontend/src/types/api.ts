@@ -1,5 +1,6 @@
 export type SearchType = 'auto' | 'phone' | 'order_id' | 'awb'
 export type OrderStatus = 'packed' | 'shipped' | 'delivered' | 'returned' | (string & {})
+export type TicketStatusFilter = 'open' | 'closed' | 'all'
 
 export interface Page<T> {
   items: T[]
@@ -8,6 +9,16 @@ export interface Page<T> {
   page_size: number
   pages: number
 }
+
+export interface CursorPage<T> {
+  items: T[]
+  total: number
+  limit: number
+  next_cursor: string | null
+}
+
+/** delayed: dispatched more than the threshold ago and still in transit. */
+export type DelayState = 'delayed' | 'in_transit' | 'dispatch_unknown' | 'not_in_transit'
 
 export interface Order {
   order_id: string
@@ -20,8 +31,11 @@ export interface Order {
   pincode: string
   items: string
   total: number
+  shipped_at: string | null
+  delay_state: DelayState
   is_delayed: boolean
   days_since_created: number
+  days_since_shipped: number | null
   missing_tracking: boolean
 }
 
@@ -33,13 +47,25 @@ export interface CustomerSummary {
   has_multiple_open_tickets: boolean
 }
 
+export interface AwbCandidate {
+  order_id: string
+  customer_name: string
+  phone_last4: string
+  created_at: string
+  status: OrderStatus
+  courier: string | null
+}
+
 export interface OrderSearchResponse {
   query: string
   search_type: Exclude<SearchType, 'auto'>
   found: boolean
   matched_order_id: string | null
+  latest_order_id: string | null
   customer: CustomerSummary | null
   orders: Order[]
+  ambiguous: boolean
+  candidates: AwbCandidate[]
   message: string | null
 }
 
@@ -79,12 +105,14 @@ export interface MultiOpenCustomer {
 
 export interface DashboardStats {
   as_of: string
+  delayed_threshold_days: number
   total_orders: number
   orders_packed: number
   orders_shipped: number
   orders_delivered: number
   orders_returned: number
   delayed_shipments: number
+  dispatch_date_unavailable: number
   shipped_missing_tracking: number
   orders_requiring_attention: number
   open_tickets: number
@@ -109,6 +137,7 @@ export interface AppSettings {
   app_env: string
   as_of: string
   clock_pinned: boolean
+  timezone: string
   delayed_threshold_days: number
   llm_provider: string
   llm_model: string
@@ -118,20 +147,42 @@ export interface AppSettings {
   cache_enabled: boolean
   kb_entries: number
   eval_api_enabled: boolean
+  auth_mode: string
+  llm_daily_budget_inr: number
+  chat_rate_limit_per_minute: number
+  schema_revision: string | null
+  schema_head: string
 }
 
-export type ChatRoute = 'llm' | 'order_handover' | 'out_of_scope' | 'error_fallback'
+export interface Me {
+  email: string
+  roles: string[]
+  demo: boolean
+  logout_url: string | null
+}
+
+export type ChatRoute =
+  'llm' | 'order_handover' | 'medical_referral' | 'out_of_scope' | 'error_fallback' | 'budget_exhausted'
+
+export interface ChatSource {
+  id: string
+  title: string
+  score: number
+  kind: 'retrieved' | 'policy'
+}
 
 export interface ChatResponse {
   answer: string
   route: ChatRoute
-  sources: { id: string; title: string; score: number }[]
+  sources: ChatSource[]
   llm_called: boolean
   cached: boolean
   medical: boolean
-  input_tokens: number
-  output_tokens: number
-  usage_source: 'provider' | 'estimated' | 'none'
+  provider_attempts: number
+  retries: number
+  input_tokens: number | null
+  output_tokens: number | null
+  usage_source: 'provider' | 'estimated' | 'none' | 'unknown'
   latency_s: number
   cost_usd: number | null
   cost_inr: number | null
@@ -147,30 +198,75 @@ export interface BrewBuddyHealth {
   kb_entries: number
   cache_enabled: boolean
   mock_mode: boolean
+  provider_status: 'ok' | 'degraded' | 'offline_mock'
+  daily_budget_inr: number
+  spent_today_inr: number
 }
 
 export interface EvalSummary {
   questions: number
-  llm_calls: number
-  errors: number
-  usage_sources: string[]
-  avg_input_tokens: number | null
-  avg_output_tokens: number | null
-  avg_latency_s: number | null
-  cost_per_1000_usd: number | null
-  cost_per_1000_inr: number | null
+  provider_attempts: number
+  provider_successes: number
+  retries: number
+  intentional_skips: number
+  cache_hits: number
+  failures: number
+  unknown_usage: number
+  mean_input_tokens: number | null
+  mean_output_tokens: number | null
+  mean_latency_s: number | null
+  latency_n: number
+  inr_per_1000: number | null
+  usd_per_1000: number | null
   good_answers: number | null
-  graded: number
+}
+
+export type Grade = 'good' | 'bad'
+
+export interface EvalQuestionRow {
+  id: number
+  question: string
+  category: string | null
+  optimized_route: ChatRoute
+  baseline_input_tokens: number | null
+  optimized_input_tokens: number | null
+  baseline_grade: Grade | null
+  optimized_grade: Grade | null
+}
+
+export interface EvalQuality {
+  status: 'pending' | 'complete'
+  problems: string[]
+  regressions?: number[]
+  critical_regressions?: number[]
+  improvements?: number[]
+}
+
+export interface EvalVerdict {
+  claim_allowed: boolean
+  cheaper: boolean | null
+  not_worse: boolean | null
+  summary: string
 }
 
 export interface EvalComparison {
+  schema_version: number
   run_id: string
-  generated_at: string
+  kind: 'live' | 'mock'
   is_live_benchmark: boolean
+  status: 'complete' | 'incomplete'
+  incomplete_reasons: string[]
+  generated_at: string
+  started_at: string
+  revision: string | null
   provider: string
   model: string
+  usage_basis: string
   baseline: EvalSummary
   optimized: EvalSummary
-  change_pct: Record<string, number | null>
+  quality: EvalQuality
+  verdict: EvalVerdict
+  savings_pct: number | null
+  per_question: EvalQuestionRow[]
   notes: string[]
 }

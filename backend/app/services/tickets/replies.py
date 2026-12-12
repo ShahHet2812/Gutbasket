@@ -84,7 +84,17 @@ def _body(order: Order) -> tuple[ReplyType, str, list[str]]:
     )
 
 
-def build_reply(order: Order | None, customer_name: str | None) -> Reply:
+DELAY_WARNINGS = {
+    "delayed": "Dispatched more than 7 days ago and still in transit. Check with the courier and "
+    "consider escalating before sending.",
+    "dispatch_unknown": "No dispatch date on record, so we cannot tell whether this shipment is "
+    "late. Confirm with operations before promising a date.",
+}
+
+
+def build_reply(
+    order: Order | None, customer_name: str | None, delay_state: str | None = None
+) -> Reply:
     if order is None:
         return Reply(
             ReplyType.NO_ORDER,
@@ -92,5 +102,7 @@ def build_reply(order: Order | None, customer_name: str | None) -> Reply:
             ["No order found for this phone number."],
         )
     reply_type, body, warnings = _body(order)
+    if delay_state in DELAY_WARNINGS:
+        warnings = [*warnings, DELAY_WARNINGS[delay_state]]
     text = f"{_greeting(customer_name)}\n\nRegarding order {order.order_id}: {body}{SIGN_OFF}"
     return Reply(reply_type, text, warnings)

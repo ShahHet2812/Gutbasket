@@ -26,6 +26,8 @@ ORDER_FIELDS = [
     "courier", "awb", "pincode", "items", "total",
 ]  # fmt: skip
 TICKET_FIELDS = ["ticket_id", "customer_phone", "created_at", "channel", "message", "status"]
+SHIPMENT_FIELDS = ["order_id", "shipped_at", "source"]
+SHIPMENT_SEED_OFFSET = 1
 
 ORIGINAL_ORDERS = [
     ["DB10231", "9876500011", "Asha R", "2026-11-20T10:12:00", "shipped", "Delhivery", "DL883201", "560034", "Cold Brew 6-pack x1", "540"],
@@ -207,6 +209,34 @@ def generate_tickets(rng: random.Random, orders: list[list[str]]) -> list[list[s
     return tickets[:3] + generated
 
 
+def generate_shipment_events(rng: random.Random, orders: list[list[str]]) -> list[list[str]]:
+    """Generated dispatch times (NOT courier data) for the delayed-shipment rule.
+
+    Uses its own random stream so orders.csv and tickets.csv stay byte-identical. The four
+    original sample orders get no event: the brief never gave their dispatch dates.
+    Mostly dispatched 3-48 h after creation; some "shipped" orders were dispatched days late
+    (old orders that are NOT yet 7 days in transit); a few have no event at all.
+    """
+    originals = {row[0] for row in ORIGINAL_ORDERS}
+    events: list[list[str]] = []
+    for order_id, _, _, created_raw, status, courier, *_ in orders:
+        if order_id in originals or status == "packed" or not courier:
+            continue
+        if status == "shipped" and rng.random() < 0.05:
+            continue  # dispatch never recorded
+        created = datetime.fromisoformat(created_raw)
+        room = (SNAPSHOT_AT - created).total_seconds()
+        if status == "shipped" and rng.random() < 0.2:
+            delay = rng.uniform(3 * 86400, 9 * 86400)  # dispatched late
+        else:
+            delay = rng.uniform(3 * 3600, 48 * 3600)
+        delay = min(delay, room * rng.uniform(0.3, 0.9))
+        shipped = (created + timedelta(seconds=delay)).replace(second=0, microsecond=0)
+        shipped = max(shipped, created)
+        events.append([order_id, shipped.isoformat(), "generated_fixture"])
+    return events
+
+
 def write_csv(path: Path, header: list[str], rows: list[list[str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
@@ -221,6 +251,8 @@ def generate(out_dir: Path, target_orders: int = 1000, seed: int = DEFAULT_SEED)
     tickets = generate_tickets(rng, orders)
     write_csv(out_dir / "orders.csv", ORDER_FIELDS, orders)
     write_csv(out_dir / "tickets.csv", TICKET_FIELDS, tickets)
+    events = generate_shipment_events(random.Random(seed + SHIPMENT_SEED_OFFSET), orders)
+    write_csv(out_dir / "shipment_events.csv", SHIPMENT_FIELDS, events)
     return len(orders), len(tickets)
 
 

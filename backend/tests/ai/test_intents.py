@@ -1,9 +1,12 @@
 import pytest
 
 from app.services.ai.intents import (
+    MEDICAL_REFERRAL,
+    SUPPORT_CHANNELS,
     is_angry,
     is_medical_question,
     is_order_status_question,
+    medical_referral_message,
     order_handover_message,
 )
 
@@ -17,6 +20,7 @@ from app.services.ai.intents import (
         "I never got my coffee, refund please",
         "order kab aayega?",
         "mera order nahi aaya",
+        "abhi tak order nahi aaya",
         "Can you track my order DB10231?",
         "What is the status of DB10231",
         "This is ridiculous!! I paid a week ago and still no coffee.",
@@ -49,6 +53,8 @@ def test_non_status_questions_not_detected(text: str) -> None:
         "Can I have coffee with my BP tablets?",
         "Is coffee bad for my liver?",
         "dil ki dawai leta hoon",
+        "I'm expecting a baby",
+        "I'm a nursing mother",
     ],
 )
 def test_medical_detected(text: str) -> None:
@@ -97,3 +103,18 @@ def test_handover_message_apologises_to_angry_customer() -> None:
     message = order_handover_message("Worst service!! where is my order")
     assert message.startswith("I completely understand how frustrating")
     assert message.count("sorry") == 1
+
+
+@pytest.mark.parametrize(
+    "text", ["where is my order", "where is my order DB10231", "Worst!! where is my order"]
+)
+def test_handover_never_claims_a_ticket_was_created(text: str) -> None:
+    message = order_handover_message(text).lower()
+    assert "ticket" not in message and "raised" not in message and "created" not in message
+    assert SUPPORT_CHANNELS.lower() in message
+
+
+def test_medical_referral_adds_order_step_only_for_order_questions() -> None:
+    assert medical_referral_message("Is cold brew safe in pregnancy?") == MEDICAL_REFERRAL
+    mixed = medical_referral_message("I'm pregnant and where is my order DB10231?")
+    assert mixed.startswith(MEDICAL_REFERRAL) and "DB10231" in mixed

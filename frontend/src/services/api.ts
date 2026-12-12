@@ -3,8 +3,10 @@ import type {
   AppSettings,
   BrewBuddyHealth,
   ChatResponse,
+  CursorPage,
   DashboardStats,
   EvalComparison,
+  Me,
   MultiOpenCustomer,
   Order,
   OrderSearchResponse,
@@ -12,7 +14,10 @@ import type {
   SearchType,
   SuggestedReply,
   Ticket,
+  TicketStatusFilter,
 } from '../types/api'
+
+export type OrderFlag = 'delayed' | 'dispatch-unknown' | 'missing-tracking'
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
 
@@ -62,17 +67,20 @@ const qs = (params: Record<string, string | number | undefined>) => {
 }
 
 export const api = {
+  me: () => request<Me>('/me'),
   dashboardStats: () => request<DashboardStats>('/dashboard/stats'),
   analytics: (days = 30) => request<Analytics>(`/dashboard/analytics${qs({ days })}`),
   settings: () => request<AppSettings>('/settings'),
 
   searchOrders: (q: string, type: SearchType = 'auto') =>
     request<OrderSearchResponse>(`/orders/search${qs({ q, type })}`),
-  delayedOrders: (page = 1, pageSize = 10) =>
-    request<Page<Order>>(`/orders/flags/delayed${qs({ page, page_size: pageSize })}`),
+  flaggedOrders: (flag: OrderFlag, cursor?: string, limit = 10) =>
+    request<CursorPage<Order>>(`/orders/flags/${flag}${qs({ cursor, limit })}`),
 
-  tickets: (status: 'open' | 'closed' | 'all', page = 1, pageSize = 20) =>
-    request<Page<Ticket>>(`/tickets${qs({ status, page, page_size: pageSize })}`),
+  tickets: (status: TicketStatusFilter, opts: { cursor?: string; phone?: string; limit?: number } = {}) =>
+    request<CursorPage<Ticket>>(
+      `/tickets${qs({ status, phone: opts.phone, cursor: opts.cursor, limit: opts.limit ?? 25 })}`,
+    ),
   ticket: (id: string) => request<Ticket>(`/tickets/${encodeURIComponent(id)}`),
   suggestedReply: (id: string) =>
     request<SuggestedReply>(`/tickets/${encodeURIComponent(id)}/suggested-reply`),
