@@ -131,7 +131,7 @@ Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline 
 
 ### Results
 
-**Offline mock rehearsal, not a benchmark.** Run `20261212T182529Z-3590bd` on the working tree `9d30f4f+dirty` (`results/comparison.json`, also shown on the Analytics page):
+**Offline mock rehearsal, not a benchmark.** Run `20261212T184205Z-b562ec` from clean source revision `de46697` (`results/comparison.json`, also shown on the Analytics page):
 
 | Version | Mean input tokens | Mean output tokens | ₹ per 1,000 questions | Mean latency | Good answers (of 15) | Provider calls |
 |---|---|---|---|---|---|---|

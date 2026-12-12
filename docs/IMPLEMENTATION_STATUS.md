@@ -203,6 +203,12 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 - Backend commands from Phase 8 passed again with 346 tests and one existing Starlette warning.
   The offline-only instruction still applies. No model API calls, remote uploads or deployments.
 
+- Frontend lint, format, typecheck, Vitest, production build and Playwright passed.
+- From a clean `de46697`, `python ../eval/evaluation.py run --provider mock` completed run
+  `20261212T184205Z-b562ec`. Verified the active results and archived comparison agree. Both variants
+  processed 15 questions with zero failures and 15 vs 9 simulated calls. Estimated input averaged
+  2,388.3 vs 349.4 tokens per question. Costs, latency, output usage and grades remain unavailable.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
@@ -221,7 +227,7 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
 | Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
-| Mock run published in `results/` | Verified | run `20261212T182529Z-3590bd` at `9d30f4f+dirty` (Phase 8) | — |
+| Mock run published in `results/` | Verified | run `20261212T184205Z-b562ec` at clean source revision `de46697` (Phase 9) | — |
 | Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
