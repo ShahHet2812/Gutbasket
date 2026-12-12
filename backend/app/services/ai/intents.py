@@ -3,16 +3,17 @@
 import re
 
 _ORDER_STATUS_PATTERNS = [
-    r"\bwhere(?:'s| is)?\s+(?:is\s+)?(?:my|mera|meri)\s+(?:order|parcel|package|delivery|coffee|shipment)",
+    r"\bwhere(?:'s| is)?\s+(?:is\s+)?(?:my|mera|meri)\s+(?:order|parcel|package|delivery|shipment)\b",
+    r"\bwhere(?:'s| is)\s+my coffee(?:\s+(?:now|please))?[\s?!.]*$",
     r"\b(?:my|mera|meri)\s+(?:order|parcel|package|delivery|shipment)\b.*\b(?:not|hasn'?t|has not|didn'?t|did not|never|nahi|nhi|still|yet|late|delayed|stuck)\b",
     r"\b(?:track|tracking|status)\b.{0,20}\b(?:my\s+)?order\b",
     r"\border\s+(?:status|kab|kahan|kaha|nahi|nhi)\b",
     r"\b(?:not|never|haven'?t|didn'?t|did not)\s+(?:yet\s+)?(?:received|got|get|arrived)\b.{0,30}\b(?:order|coffee|parcel|package)",
-    r"\bstill\s+(?:no|not|haven'?t|nothing|waiting)\b",
+    r"\bstill\s+(?:no|not received|waiting for)\s+(?:my\s+)?(?:coffee|order|delivery|shipment|parcel|package)\b",
     r"\b(?:kab|kahan|kaha)\s+(?:tak\s+)?(?:aayega|ayega|aayegi|ayegi|milega|milegi|hai)\b",
     r"\b(?:abhi\s+tak|ab\s+tak)\b.{0,20}\b(?:nahi|nhi)\b",
-    r"\bdb\d{3,}\b.*\b(?:status|where|track|kab|update)\b",
-    r"\b(?:status|where|track|update)\b.*\bdb\d{3,}\b",
+    r"\bdb\d{3,}\b.*\b(?:status|where|track(?:ing)?|awb|kab|update)\b",
+    r"\b(?:status|where|track(?:ing)?|awb|update)\b.*\bdb\d{3,}\b",
 ]  # fmt: skip
 _ORDER_STATUS = re.compile("|".join(f"(?:{p})" for p in _ORDER_STATUS_PATTERNS), re.IGNORECASE)
 
@@ -37,6 +38,13 @@ def is_order_status_question(text: str) -> bool:
     return bool(_ORDER_STATUS.search(text))
 
 
+def is_origin_question(text: str) -> bool:
+    # The current KB covers roast dates and storage, but has no sourcing information.
+    return bool(
+        re.search(r"\bwhere\b.*\b(?:grown|sourced|roasted|cultivated)\b", text, re.IGNORECASE)
+    )
+
+
 def is_medical_question(text: str) -> bool:
     return bool(_MEDICAL.search(text))
 
@@ -44,11 +52,13 @@ def is_medical_question(text: str) -> bool:
 def is_angry(text: str) -> bool:
     if _ANGRY_WORDS.search(text) or "!!" in text:
         return True
+    # Treat a coupon or ID as data, even if the rest of the sentence is short.
+    text = re.sub(r"\bFIRSTBREW\b", "", _ORDER_NUMBER.sub("", text))
     letters = [c for c in text if c.isalpha()]
     # 4+ letters so acronyms like IPL, UPI, COD, AWB don't read as shouting.
     shouty_words = [w for w in re.findall(r"\b[A-Z]{4,}\b", text) if not w.startswith("DB")]
     all_caps = len(letters) >= 12 and sum(c.isupper() for c in letters) / len(letters) > 0.6
-    return all_caps or bool(shouty_words)
+    return all_caps or len(shouty_words) >= 2
 
 
 def extract_order_number(text: str) -> str | None:

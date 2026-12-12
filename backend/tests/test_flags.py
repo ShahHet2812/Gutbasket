@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.main import create_app
 from app.models import Order
 from app.services.orders.flags import delay_state, is_delayed
+from app.services.orders.service import OrderService
 from app.utils.clock import fixed_clock
 from tests.conftest import NOW, make_settings
 
@@ -64,9 +65,32 @@ def test_delayed_endpoint_uses_dispatch_date(client: TestClient) -> None:
         assert excluded not in ids
 
 
+@pytest.mark.parametrize(
+    ("age", "expected"),
+    [(timedelta(days=3), False), (timedelta(days=3, seconds=1), True)],
+)
+def test_estimated_delay_uses_strict_configured_cutoff(session_factory, age, expected) -> None:
+    from tests.conftest import order
+
+    with session_factory() as session:
+        service = OrderService(session, NOW, threshold_days=3)
+        row = order("DB77777", "9876500011", "Test", NOW - age, "shipped")
+        result = service.to_out(row)
+        assert result.is_delay_estimated is expected
+        assert result.delay_state == "dispatch_unknown" and not result.is_delayed
+        assert result.shipped_at is None and result.days_since_shipped is None
+        row.shipped_at = NOW - timedelta(hours=1)
+        assert not service.to_out(row).is_delay_estimated
+        row.shipped_at = None
+        row.status = "delivered"
+        assert not service.to_out(row).is_delay_estimated
+
+
 def test_dispatch_unknown_endpoint(client: TestClient) -> None:
     body = client.get("/api/orders/flags/dispatch-unknown").json()
     assert [o["order_id"] for o in body["items"]] == ["DB10231", "DB20005"]
+    assert [o["is_delay_estimated"] for o in body["items"]] == [True, False]
+    assert not any(o["is_delayed"] for o in body["items"])
     assert all(
         o["shipped_at"] is None and o["delay_state"] == "dispatch_unknown" for o in body["items"]
     )

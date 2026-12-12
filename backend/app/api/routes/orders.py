@@ -14,12 +14,13 @@ OrderIdPath = Annotated[str, Path(min_length=3, max_length=20, pattern=r"^[A-Za-
 @router.get("/search", response_model=OrderSearchResponse)
 def search_orders(
     service: Orders,
+    cursor: Cursor,
     q: Annotated[str, Query(max_length=100, description="Phone, order ID or AWB")],
     type: Annotated[SearchType, Query(description="auto-detects when omitted")] = SearchType.AUTO,
 ) -> OrderSearchResponse:
-    """Find a customer by phone, order ID or AWB and return all their orders, newest first
+    """Find a customer by phone, order ID or AWB and page through their orders, newest first
     (ties by order ID). An AWB shared by several customers returns candidates instead."""
-    return service.search(q, type)
+    return service.search(q, type, cursor)
 
 
 # Declared before /{order_id} so "flags" is not captured as an order ID.
@@ -47,6 +48,6 @@ def get_order(service: Orders, order_id: OrderIdPath) -> OrderOut:
 
 
 @router.get("/{order_id}/history", response_model=CustomerOrderHistory)
-def order_history(service: Orders, order_id: OrderIdPath) -> CustomerOrderHistory:
-    """All orders for the customer who placed `order_id`, newest first."""
-    return service.history(order_id)
+def order_history(service: Orders, order_id: OrderIdPath, cursor: Cursor) -> CustomerOrderHistory:
+    """Page through orders for the customer who placed `order_id`, newest first."""
+    return service.history(order_id, cursor)

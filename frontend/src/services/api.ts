@@ -72,8 +72,8 @@ export const api = {
   analytics: (days = 30) => request<Analytics>(`/dashboard/analytics${qs({ days })}`),
   settings: () => request<AppSettings>('/settings'),
 
-  searchOrders: (q: string, type: SearchType = 'auto') =>
-    request<OrderSearchResponse>(`/orders/search${qs({ q, type })}`),
+  searchOrders: (q: string, type: SearchType = 'auto', cursor?: string) =>
+    request<OrderSearchResponse>(`/orders/search${qs({ q, type, cursor })}`),
   flaggedOrders: (flag: OrderFlag, cursor?: string, limit = 10) =>
     request<CursorPage<Order>>(`/orders/flags/${flag}${qs({ cursor, limit })}`),
 

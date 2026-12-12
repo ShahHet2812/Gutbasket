@@ -92,7 +92,7 @@ describe('BrewBuddyPage', () => {
     })
     const { user } = renderWithProviders(<BrewBuddyPage />)
     await user.click(screen.getByRole('button', { name: 'Where is my order?' }))
-    expect(await screen.findByText('Handed to support · no AI call')).toBeInTheDocument()
+    expect(await screen.findByText('Support instructions · no AI call')).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Knowledge base sources' })).not.toBeInTheDocument()
     expect(screen.getByText('No model call was made.')).toBeInTheDocument()
   })
@@ -105,7 +105,7 @@ describe('BrewBuddyPage', () => {
     await user.type(composer(), 'pregnant cold brew?{Enter}')
     expect(await screen.findByText('Health question · referred to a doctor')).toBeInTheDocument()
     await user.type(composer(), 'another{Enter}')
-    expect(await screen.findByText('Daily AI budget reached · fallback reply')).toBeInTheDocument()
+    expect(await screen.findByText('AI budget unavailable · fallback reply')).toBeInTheDocument()
   })
 
   it('shows the offline label when running on the mock provider', async () => {
@@ -123,7 +123,7 @@ describe('BrewBuddyPage', () => {
       spent_today_inr: 1.25,
     })
     renderWithProviders(<BrewBuddyPage />)
-    expect(await screen.findByText(/AI spend today ₹1.25 of ₹50.00/)).toBeInTheDocument()
+    expect(await screen.findByText(/Spent or reserved today ₹1.25 of ₹50.00/)).toBeInTheDocument()
     expect(screen.queryByText(/Offline/)).not.toBeInTheDocument()
   })
 

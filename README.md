@@ -2,12 +2,12 @@
 
 My submission for the Gutbasket take-home. Daily Brew is a fictional D2C coffee brand.
 
-- **Part B (mandatory): Brew Buddy, made cheaper and better.** The starter `baseline.py` still runs as-is. The optimised assistant retrieves 2–3 knowledge-base entries with BM25, answers order-status, medical and off-topic questions without an LLM call, caches safe answers, records real provider usage, and has an evaluation harness that refuses to call a mock run a benchmark.
+- **Part B (mandatory): Brew Buddy cost and quality comparison.** The starter `baseline.py` still runs as-is. The optimised assistant retrieves 2–3 knowledge-base entries with BM25, answers order-status, medical and off-topic questions without an LLM call, caches safe answers, records real provider usage, and has an evaluation harness that refuses to call a mock run a benchmark.
 - **Part C: the "Where is my order?" console.** FastAPI + SQLite backend and a React console. Agents search by phone, order ID or AWB, work an exception queue (delayed shipments, missing dispatch dates, missing tracking, customers chasing with several open tickets), and copy an editable suggested reply for each ticket.
 
 Part A was not attempted.
 
-> **Benchmark status: live benchmark not run.** No LLM API key was available. Every number in `results/` comes from
+> **Benchmark status: live benchmark not run.** The required provider run and human grading are still pending. Every number in `results/` comes from
 > the **offline mock provider**: input tokens are character-based *estimates* of the prompts actually built, and
 > output tokens, latency, cost and answer quality are shown as *Unavailable*. [Running the live benchmark](#running-the-live-benchmark)
 > needs a key, a spend limit and about two minutes.
@@ -118,7 +118,7 @@ The starter sends the **whole knowledge base** with every question and calls the
    - **Medical** (pregnancy, heart condition, medication…): a fixed referral to a doctor citing `kb-003`. Medical advice is the one thing that must never be improvised. If the same message also asks about an order, the order next step is appended.
    - **Off-topic or not in the KB** (nothing clears the threshold): says so and gives the support path. This is what stops "Do you have a café in Ahmedabad?" from being invented.
    - **Provider failure** and **daily budget reached**: distinct fallbacks, counted, never cached.
-3. **Caching (`cache.py`).** An in-memory LRU of successful LLM answers. The key covers the normalised question, provider, model, prompt version, KB content hash, locale, market and retrieved IDs, so a KB or prompt change never serves a stale answer. Questions containing a phone number, order ID or email are never cached. Caching is **off during evaluation** so it cannot flatter the numbers.
+3. **Caching (`cache.py`).** An in-memory LRU of successful LLM answers. The key covers the normalised question, customer tone, provider, model, prompt version, KB content hash, locale, market and retrieved IDs, so a KB or prompt change never serves a stale answer. Questions containing a phone number, order ID or email are never cached. Caching is **off during evaluation** so it cannot flatter the numbers.
 
 Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline mock; timeout and one retry on 429/5xx; the customer message is delimited in the prompt and tag look-alikes are stripped.
 
@@ -131,16 +131,16 @@ Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline 
 
 ### Results
 
-**Offline mock rehearsal, not a benchmark.** Run `20261212T180352Z-66c1ae` at revision `1cd67af` (`results/comparison.json`, also shown on the Analytics page):
+**Offline mock rehearsal, not a benchmark.** Run `20261212T182529Z-3590bd` on the working tree `9d30f4f+dirty` (`results/comparison.json`, also shown on the Analytics page):
 
 | Version | Mean input tokens | Mean output tokens | ₹ per 1,000 questions | Mean latency | Good answers (of 15) | Provider calls |
 |---|---|---|---|---|---|---|
 | Baseline (starter) | 2,388.3 (estimate) | Unavailable (mock) | Unavailable (mock) | Unavailable (mock) | Not graded | 15 of 15 |
-| Optimised | 350.7 (estimate) | Unavailable (mock) | Unavailable (mock) | Unavailable (mock) | Not graded | 9 of 15 |
+| Optimised | 349.4 (estimate) | Unavailable (mock) | Unavailable (mock) | Unavailable (mock) | Not graded | 9 of 15 |
 
 What this shows: the optimised prompts are about 85% smaller by character estimate, and 6 of the 15 questions need no provider call (2 medical referrals, 2 order hand-overs, 2 out of scope). What it does not show: real tokens, output length, latency, cost or answer quality. I make no savings claim until a live, graded run exists. The verdict rule in the harness requires lower cost **and** at least as many good answers **and** no regression on the medical or order questions.
 
-**Live run: not run.** The table above is replaced by the output of `evaluation.py report` after the steps below.
+**Required before submission.** Run both versions with reported provider usage and grade all 30 answers by hand. Replace the mock table with the matching report. An optional LLM judge is separate from the required comparison.
 
 ### Cost formula
 
@@ -199,12 +199,12 @@ The blood-pressure-medication question from the first version is no longer in th
 | Feature | How it works |
 |---|---|
 | **Search** | One box auto-detects an **order ID** (`DB10231`, any case), an **Indian mobile** (`+91 98765-00011`, `09876500011`…) or an **AWB**; "Search by" can force a type. Results show the customer's **full history, newest first** (ties broken by order ID) as a timeline, with the **matched** order and the **latest** order labelled separately. An AWB shared by several customers shows a picker (phone ending only) instead of guessing. |
-| **Delayed flag** | `status = shipped` **and** dispatched (`shipped_at`) **more than 7 days** ago, in India time. Shipped orders with no dispatch date are **not** guessed: they get their own "Dispatch date unavailable" queue. |
+| **Delayed flag** | `status = shipped` **and** dispatched (`shipped_at`) **more than 7 days** ago, in India time. Shipped orders with missing dispatch dates have a separate queue. When the order itself is older than the threshold, the card adds **Estimated delay — verify dispatch**. That warning never changes the confirmed count. |
 | **Exception queue** | The Dashboard asks "What needs attention?": delayed shipments (47), dispatch date unavailable (8), shipped without tracking (7), open tickets (111) and customers with several open tickets (19). Every count opens a list with the same total (a test checks this). |
 | **Suggested replies** | Each ticket uses the customer's latest order and a template per status, plus cases for no AWB, no order on file, unknown status and delays, with warnings for the agent. The reply is editable; drafts are kept per ticket for the browser tab, survive a reload, warn if the suggestion changed underneath, and are cleared at sign-out. *Copy reply* reports success only after the clipboard accepts it. **Nothing is sent from the tool.** |
 | **Brew Buddy for staff** | The same assistant, with the route and sources shown under "How this answer was produced". |
 
-**Data.** `backend/scripts/generate_data.py` grows the 4 sample orders to 1,000 and the 2 sample tickets to 163 with a fixed seed, so the CSVs are byte-identical on every run (a test checks this). The original rows are unchanged. Dispatch dates live in `data/shipment_events.csv` (generated fixture). Migration `0002` adds the `orders.shipped_at` column, and the CSV import fills it, including once for a demo database created before this column existed. The original sample orders, including `DB10231`, have none, so they show "Dispatch date unavailable" rather than an invented delay.
+**Data.** `backend/scripts/generate_data.py` grows the 4 sample orders to 1,000 and the 2 sample tickets to 163 with a fixed seed, so the CSVs are byte-identical on every run (a test checks this). The original rows are unchanged. Dispatch dates live in `data/shipment_events.csv` (generated fixture). Migration `0002` adds the `orders.shipped_at` column, and the CSV import fills it, including once for a demo database created before this column existed. At the demo snapshot, `DB10231` is 7 days and 7 hours 48 minutes old. Its dispatch time is unknown. The API returns `is_delay_estimated=true`, `is_delayed=false` and `shipped_at=null`. Exactly seven days does not trigger either warning.
 
 **Import.** One transaction per file (a bad row rolls back everything), idempotent `INSERT … ON CONFLICT DO NOTHING` on `order_id` / `ticket_id`, and phone numbers normalised on the way in.
 
@@ -229,22 +229,22 @@ Yes for search and the work queues; the dashboard aggregates are the part that g
 | Ticket queue page | `(status, created_at, ticket_id)` + keyset cursor | O(log n + page size) at any depth |
 | Open tickets for one customer | covering `(customer_phone, status)` | O(log n + k), table rows never read |
 
-**Why pages don't slow down.** Lists use keyset cursors (`WHERE (shipped_at, order_id) > (cursor) LIMIT 26`) rather than `OFFSET`, which would read and discard every skipped row. A test fails if any hot query falls back to a full table scan.
+**Paging.** Lists use keyset cursors (`WHERE (shipped_at, order_id) > (cursor) LIMIT 26`) rather than `OFFSET`, which would read and discard every skipped row. A test fails if any hot query falls back to a full table scan.
 
-**Measured.** `scripts/bench_100k.py` builds a throwaway database with 100,000 orders and 20,000 tickets, skewed on purpose: one 500-order customer, 50 customers with 50 orders, timestamp ties, shared AWBs and misses. One SQL statement per case, 30 timed repeats (`docs/evidence/after/bench_100k.json`, Linux x86_64, SQLite 3.45.1):
+**Measured.** `scripts/bench_100k.py` builds a throwaway database with 100,000 orders and 20,000 tickets, skewed on purpose: one 500-order customer, 50 customers with 50 orders, timestamp ties, shared AWBs and misses. 30 timed repeats per case after three warm-ups (`docs/evidence/after/bench_100k_paged.json`, Linux x86_64, SQLite 3.45.1):
 
 | Case | Median | p95 |
 |---|---|---|
-| History, typical customer (database) | 0.22 ms | 0.25 ms |
-| History, 500-order customer (database) | 2.55 ms | 3.17 ms |
-| Delayed: first page → page after 2,000 rows (database) | 0.38 → 0.65 ms | 0.43 → 0.75 ms |
-| Tickets: first page → page after 2,000 rows (database) | 0.31 → 0.59 ms | 0.33 → 0.70 ms |
-| Search over HTTP, typical customer | 2.12 ms | 2.38 ms |
-| Search over HTTP, 500-order customer | 10.74 ms | 38.03 ms |
-| Dashboard stats over HTTP | 15.84 ms | 17.10 ms |
-| Dashboard analytics over HTTP | 47.34 ms | 47.86 ms |
+| History, typical customer (database) | 0.24 ms | 0.26 ms |
+| History, all 500 orders (database only) | 3.25 ms | 3.96 ms |
+| Delayed, first page → after 2,000 rows (database) | 0.38 → 0.66 ms | 1.43 → 0.72 ms |
+| Tickets, first page → after 2,000 rows (database) | 0.30 → 0.57 ms | 0.36 → 0.63 ms |
+| Search, typical customer (in-process HTTP) | 2.39 ms | 3.17 ms |
+| Search, first 25 of 500 orders (in-process HTTP) | 4.04 ms | 5.46 ms |
+| Dashboard stats (in-process HTTP) | 17.87 ms | 23.44 ms |
+| Dashboard analytics (in-process HTTP) | 50.55 ms | 58.46 ms |
 
-**What does grow.** Dashboard stats and analytics are counts and group-bys over the whole table, so they are O(n): 16 ms and 47 ms at 1 lakh. Order history is not paginated, so a customer with hundreds of orders costs more to serialise (38 ms p95). Both are fine for a support team; the next steps would be a one-minute cache on the dashboard and paging the history. Beyond one server, or for fuzzy phone matching, I would move to Postgres with the same indexes (plus a trigram index).
+**Long histories.** Search and history accept `limit` (default 25, maximum 100) and `cursor`. Pass back `next_cursor` until it is null. An off-page order ID or AWB match appears immediately as a preview. Show more moves it into the timeline when its page arrives. The exact count still scales with the customer's history. The earlier 38.03 ms p95 in `bench_100k.json` returned all 500 rows at once, a different workload. Dashboard aggregates still scan the full dataset.
 
 ---
 
@@ -287,8 +287,8 @@ All endpoints are under `/api`. Errors share one shape: `{"error": {"code", "mes
 | GET | `/health/live` · `/health/ready` | Liveness; readiness (database + schema current) | none |
 | GET | `/me` | Signed-in staff member, roles, sign-out URL | signed in |
 | GET | `/dashboard/stats` · `/dashboard/analytics?days=` | Exception counts; breakdowns | agent |
-| GET | `/orders/search?q=&type=auto\|phone\|order_id\|awb` | Customer, full history, matched and latest order, AWB candidates | agent |
-| GET | `/orders/{order_id}` · `/orders/{order_id}/history` | One order; the customer's history | agent |
+| GET | `/orders/search?q=&type=auto\|phone\|order_id\|awb` | Customer, paged history, matched and latest order, AWB candidates | agent |
+| GET | `/orders/{order_id}` · `/orders/{order_id}/history` | One order and the customer's paged history | agent |
 | GET | `/orders/flags/delayed` · `/dispatch-unknown` · `/missing-tracking` | Exception lists (cursor pages) | agent |
 | GET | `/tickets?status=open\|closed\|all&phone=` | Ticket queue (cursor pages) | agent |
 | GET | `/tickets/{id}` · `/tickets/{id}/suggested-reply` | Ticket with latest order; suggested reply | agent |
@@ -308,9 +308,9 @@ Counts from the final local run (see `docs/IMPLEMENTATION_STATUS.md` for dates a
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend + AI (pytest) | `cd backend && pytest` | **323 passed** |
+| Backend + AI (pytest) | `cd backend && pytest` | **346 passed** |
 | Backend lint and types | `ruff check . && ruff format --check . && mypy app baseline.py scripts` | clean |
-| Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **48 passed** |
+| Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **49 passed** |
 | Frontend lint, format, types, build | `npm run lint && npm run format:check && npm run typecheck && npm run build` | clean |
 | End-to-end (Playwright, real backend + browser) | `npm run test:e2e` | **46 passed**, 0 skipped, no retries |
 
@@ -341,7 +341,7 @@ daily-brew-support/
 ├── .github/workflows/ci.yml
 ├── backend/
 │   ├── baseline.py           # the starter code, kept
-│   ├── migrations/           # Alembic: 0001 initial, 0002 shipped_at
+│   ├── migrations/           # Alembic: 0001 initial, 0002 shipped_at, 0003 chat spend
 │   ├── app/
 │   │   ├── api/routes/       # HTTP only
 │   │   ├── core/             # settings, auth, logging, errors, rate limit, metrics
@@ -376,8 +376,8 @@ daily-brew-support/
 - **No live benchmark and no human grades yet** (see Part B).
 - BM25 sometimes adds a weakly related third entry (for example caffeine for the leaking-bottle question). The prompt tells the model to use only relevant facts, but it costs tokens.
 - Intent detection is rule-based: easy to reason about, but it will miss phrasings it has never seen.
-- The answer cache, daily budget, rate limits and metrics are in process memory: per worker, reset on restart. Run one worker (see `docs/RUNBOOK.md`).
-- Dashboard aggregates are O(n) and order history is unpaginated (see the 1 lakh section).
+- The database stores daily live chat spend and reservations across restarts. Set a provider-side limit as a backstop. The answer cache, rate limits and metrics are in process memory: per worker, reset on restart. Run one worker (see `docs/RUNBOOK.md`).
+- Dashboard aggregates are O(n) and counting orders grows with customer history (see the 1 lakh section).
 - Accessibility is checked automatically for reflow, target size, focus and reduced motion; no screen-reader pass or automated axe scan has been done yet.
 
 ## What I'd do with another week
@@ -386,8 +386,8 @@ daily-brew-support/
 2. Model routing: a small model by default, a larger one only when retrieval confidence is low or the question is multi-part.
 3. Hybrid retrieval (small embeddings next to BM25) for paraphrases and Hinglish.
 4. Ticket actions in the tool (mark replied or closed) and a record of which suggested replies agents edit heavily.
-5. Courier tracking webhooks to fill dispatch and delivery dates, and paging for long order histories.
-6. Postgres, a shared store for budget and rate limits, and a container image.
+5. Courier tracking webhooks to fill dispatch and delivery dates.
+6. Postgres, a shared store for rate limits, and a container image.
 
 ## Security, privacy and production
 

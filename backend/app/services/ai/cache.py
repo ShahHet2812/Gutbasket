@@ -32,10 +32,11 @@ class CacheContext:
     market: str
 
 
-def make_cache_key(question: str, context: CacheContext, kb_ids: list[str]) -> str:
+def make_cache_key(question: str, context: CacheContext, kb_ids: list[str], *, upset: bool) -> str:
     raw = "|".join(
         [
             normalize_question(question),
+            "upset" if upset else "neutral",
             context.provider,
             context.model,
             context.prompt_version,

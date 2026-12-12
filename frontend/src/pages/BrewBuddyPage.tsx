@@ -28,7 +28,7 @@ const ROUTE_LABEL: Record<ChatRoute, { label: string; className: string }> = {
     label: 'Answered from knowledge base',
     className: 'bg-primary-soft text-primary-strong ring-primary/30',
   },
-  order_handover: { label: 'Handed to support · no AI call', className: '' },
+  order_handover: { label: 'Support instructions · no AI call', className: '' },
   medical_referral: {
     label: 'Health question · referred to a doctor',
     className: 'bg-accent-soft text-accent ring-accent/30',
@@ -39,7 +39,7 @@ const ROUTE_LABEL: Record<ChatRoute, { label: string; className: string }> = {
     className: 'bg-warn-soft text-warn ring-warn/30',
   },
   budget_exhausted: {
-    label: 'Daily AI budget reached · fallback reply',
+    label: 'AI budget unavailable · fallback reply',
     className: 'bg-warn-soft text-warn ring-warn/30',
   },
 }
@@ -178,6 +178,9 @@ export function BrewBuddyPage() {
 
   const ask = (question: string) =>
     chat.mutate(question, {
+      onSettled: () => {
+        if (health.data && !health.data.mock_mode) void health.refetch()
+      },
       onSuccess: (data) =>
         setMessages((m) => [
           ...m,
@@ -237,7 +240,9 @@ export function BrewBuddyPage() {
       )}
       {h && !h.mock_mode && (
         <p className="mb-4 text-xs text-muted tabular-nums">
-          AI spend today ₹{h.spent_today_inr.toFixed(2)} of ₹{h.daily_budget_inr.toFixed(2)} daily budget.
+          {h.daily_budget_inr > 0
+            ? `Spent or reserved today ₹${h.spent_today_inr.toFixed(2)} of ₹${h.daily_budget_inr.toFixed(2)} daily budget.`
+            : 'Daily budget disabled.'}
         </p>
       )}
 

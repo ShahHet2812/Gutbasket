@@ -16,9 +16,9 @@ import threading
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass, field, replace
-from datetime import date
 from typing import Literal
 
+from app.services.ai.budget import SpendGuard
 from app.services.ai.cache import CacheContext, LRUCache, is_cacheable_question, make_cache_key
 from app.services.ai.intents import (
     BUDGET_FALLBACK,
@@ -27,15 +27,15 @@ from app.services.ai.intents import (
     is_angry,
     is_medical_question,
     is_order_status_question,
+    is_origin_question,
     medical_referral_message,
     order_handover_message,
 )
 from app.services.ai.knowledge_base import corpus_hash
 from app.services.ai.pricing import PricingTable, cost_usd
 from app.services.ai.prompts import PROMPT_VERSION, build_system_prompt, wrap_customer_message
-from app.services.ai.providers import LLMError, LLMProvider, estimate_tokens
+from app.services.ai.providers import LLMError, LLMProvider
 from app.services.ai.retriever import Retriever
-from app.utils.clock import Clock, system_clock
 
 logger = logging.getLogger("brew_buddy")
 
@@ -86,40 +86,6 @@ class AssistantAnswer:
 
     def to_dict(self) -> dict:
         return asdict(self)
-
-
-class SpendGuard:
-    """Per-day (India time) running total of measured LLM spend in ₹."""
-
-    def __init__(self, daily_budget_inr: float, clock: Clock = system_clock) -> None:
-        self.daily_budget_inr = daily_budget_inr
-        self.clock = clock
-        self._day: date | None = None
-        self._spent = 0.0
-        self._lock = threading.Lock()
-
-    def _roll(self) -> None:
-        today = self.clock().date()
-        if today != self._day:
-            self._day, self._spent = today, 0.0
-
-    def exhausted(self) -> bool:
-        if self.daily_budget_inr <= 0:
-            return False
-        with self._lock:
-            self._roll()
-            return self._spent >= self.daily_budget_inr
-
-    def record(self, inr: float) -> None:
-        with self._lock:
-            self._roll()
-            self._spent += inr
-
-    @property
-    def spent_today_inr(self) -> float:
-        with self._lock:
-            self._roll()
-            return self._spent
 
 
 @dataclass
@@ -274,7 +240,7 @@ class BrewBuddy:
             )
 
         retrieval = self.retriever.retrieve(question)
-        if not retrieval.confident:
+        if not retrieval.confident or is_origin_question(question):
             return self._finish(
                 replace(
                     base,
@@ -290,7 +256,10 @@ class BrewBuddy:
         base = replace(base, sources=sources)
 
         cacheable = self.cache is not None and is_cacheable_question(question)
-        cache_key = make_cache_key(question, self.cache_context, [s.id for s in sources])
+        upset = is_angry(question)
+        cache_key = make_cache_key(
+            question, self.cache_context, [s.id for s in sources], upset=upset
+        )
         if cacheable and self.cache is not None and (hit := self.cache.get(cache_key)) is not None:
             return self._finish(
                 replace(
@@ -309,21 +278,27 @@ class BrewBuddy:
                 started,
             )
 
-        if self.spend_guard is not None and self.spend_guard.exhausted():
-            return self._finish(
-                replace(base, answer=BUDGET_FALLBACK, route="budget_exhausted"), started
-            )
-
-        system = build_system_prompt([se.entry for se in retrieval.entries], is_angry(question))
+        system = build_system_prompt([se.entry for se in retrieval.entries], upset)
         user = wrap_customer_message(question)
+        guard = self.spend_guard
+        reservation = None
+        if guard and guard.daily_budget_inr > 0 and self.provider.reports_usage:
+            # Conservative estimate: one token per UTF-8 byte plus message framing,
+            # full output allowance and every permitted attempt.
+            attempts = self.provider.max_attempts
+            input_bound = len((system + user).encode()) + 128
+            _, upper = self._cost(input_bound * attempts, self.provider.max_tokens * attempts)
+            reservation = guard.reserve(upper)
+            if reservation is None:
+                return self._finish(
+                    replace(base, answer=BUDGET_FALLBACK, route="budget_exhausted"), started
+                )
         try:
             response = self.provider.generate(system, user)
         except LLMError as exc:
-            if exc.maybe_billed and self.spend_guard is not None:
-                # Unknown usage: charge the budget a pessimistic estimate.
-                worst_in = estimate_tokens(system + user) * 2
-                _, worst_inr = self._cost(worst_in, getattr(self.provider, "max_tokens", 400))
-                self.spend_guard.record(worst_inr or 0.0)
+            # Keep the reservation on ambiguous failures, including process death.
+            if guard and reservation and not exc.maybe_billed:
+                guard.settle(reservation, 0.0)
             return self._finish(
                 replace(
                     base,
@@ -347,8 +322,8 @@ class BrewBuddy:
             if response.usage_source == "provider"
             else (None, None)
         )
-        if self.spend_guard is not None and inr is not None:
-            self.spend_guard.record(inr)
+        if guard and reservation and inr is not None:
+            guard.settle(reservation, inr)
         result = replace(
             base,
             answer=response.text,

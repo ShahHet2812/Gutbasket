@@ -29,12 +29,23 @@ class OrderRepository:
         )
         return self.session.scalars(stmt).all()
 
-    def list_for_phone(self, phone: str) -> Sequence[Order]:
-        stmt = (
-            select(Order)
-            .where(Order.customer_phone == phone)
-            .order_by(Order.created_at.desc(), Order.order_id.desc())
-        )
+    def count_for_phone(self, phone: str) -> int:
+        stmt = select(func.count()).select_from(Order).where(Order.customer_phone == phone)
+        return int(self.session.scalar(stmt) or 0)
+
+    def list_for_phone(
+        self, phone: str, limit: int, after: tuple[datetime, str] | None = None
+    ) -> Sequence[Order]:
+        stmt = select(Order).where(Order.customer_phone == phone)
+        if after:
+            created_at, order_id = after
+            stmt = stmt.where(
+                or_(
+                    Order.created_at < created_at,
+                    and_(Order.created_at == created_at, Order.order_id < order_id),
+                )
+            )
+        stmt = stmt.order_by(Order.created_at.desc(), Order.order_id.desc()).limit(limit)
         return self.session.scalars(stmt).all()
 
     def latest_for_phones(self, phones: Sequence[str]) -> dict[str, Order]:

@@ -31,6 +31,7 @@ class OrderOut(BaseModel):
     # but no dispatch date on record (kept out of the confirmed delayed count).
     delay_state: Literal["delayed", "in_transit", "dispatch_unknown", "not_in_transit"]
     is_delayed: bool
+    is_delay_estimated: bool
     days_since_created: int
     days_since_shipped: int | None
     missing_tracking: bool
@@ -61,10 +62,12 @@ class OrderSearchResponse(BaseModel):
     found: bool
     # The order the query identified (order ID / AWB search); None for phone searches.
     matched_order_id: str | None = None
-    # The customer's most recent order (first in `orders`).
+    matched_order: OrderOut | None = None
+    # Latest across the full history, including on later pages.
     latest_order_id: str | None = None
     customer: CustomerSummary | None = None
     orders: list[OrderOut]
+    next_cursor: str | None = None
     ambiguous: bool = False
     candidates: list[AwbCandidate] = []
     message: str | None = None
@@ -73,3 +76,4 @@ class OrderSearchResponse(BaseModel):
 class CustomerOrderHistory(BaseModel):
     customer: CustomerSummary
     orders: list[OrderOut]
+    next_cursor: str | None = None

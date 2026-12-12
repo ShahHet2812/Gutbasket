@@ -39,7 +39,7 @@ const VIEWS: { value: OrderFlag; label: string; description: string; empty: stri
   {
     value: 'dispatch-unknown',
     label: 'Dispatch date unavailable',
-    description: 'Marked shipped with no dispatch date, so a delay cannot be confirmed. Oldest order first.',
+    description: 'Oldest orders first. Verify dispatch for orders older than the delay threshold.',
     empty: 'Every shipped order has a dispatch date',
   },
   {
@@ -155,9 +155,11 @@ function OrderTimeline({
 }
 
 function SearchResults({ q, type }: { q: string; type: SearchType }) {
-  const { data, isPending, isError, error, refetch } = useOrderSearch(q, type)
-  if (isPending) return <LoadingState label="Searching orders…" />
-  if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />
+  const search = useOrderSearch(q, type)
+  if (search.isPending) return <LoadingState label="Searching orders…" />
+  if (!search.data) return <ErrorState message={search.error.message} onRetry={() => search.refetch()} />
+  const data = search.data.pages[0]
+  const orders = search.data.pages.flatMap((page) => page.orders)
   if (data.ambiguous) return <AwbCandidates query={data.query} candidates={data.candidates} />
   if (!data.found || !data.customer) {
     return (
@@ -173,15 +175,29 @@ function SearchResults({ q, type }: { q: string; type: SearchType }) {
   return (
     <div className="space-y-5">
       <CustomerPanel customer={data.customer} />
+      {data.matched_order && !orders.some((order) => order.order_id === data.matched_order_id) && (
+        <OrderCard order={data.matched_order} matched />
+      )}
       <section aria-labelledby="history-heading">
         <h2 id="history-heading" className="mb-3 text-lg text-espresso">
           Order history <span className="font-sans text-sm text-muted">· newest first</span>
         </h2>
-        <OrderTimeline
-          orders={data.orders}
-          latestId={data.latest_order_id}
-          matchedId={data.matched_order_id}
-        />
+        <OrderTimeline orders={orders} latestId={data.latest_order_id} matchedId={data.matched_order_id} />
+        {search.isError ? (
+          <ErrorState
+            message={search.error.message}
+            onRetry={() => (search.isFetchNextPageError ? search.fetchNextPage() : search.refetch())}
+          />
+        ) : search.hasNextPage ? (
+          <LoadMore
+            shown={orders.length}
+            total={data.customer.total_orders}
+            hasMore
+            loading={search.isFetchingNextPage}
+            onMore={() => search.fetchNextPage()}
+            noun="orders"
+          />
+        ) : null}
       </section>
     </div>
   )

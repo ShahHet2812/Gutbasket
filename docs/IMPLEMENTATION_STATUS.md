@@ -170,16 +170,49 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
   It has not run on a CI host because nothing was pushed.
 - Final verification (2026-12-12), see the Ledger rows below for counts.
 
+## Phase 8 · Review fixes on top of 9d30f4f
+
+- The earlier phases describe earlier revisions. Phase 8 was evaluated before committing. No live provider calls.
+- Added 11 regression cases to `backend/tests/ai/test_assistant.py` and observed them fail before fixing
+  tracking requests, unopened storage, origin questions, coupon tone, cache isolation and pre-call budget checks.
+  Changes in `backend/app/services/ai/{intents,assistant,cache,providers,factory,budget}.py`.
+- `backend/migrations/versions/0003_chat_spend.py`, `app/models/chat_spend.py`, config and app startup wire
+  durable daily chat reservations. Eight contending requests, restart, midnight, provider errors and
+  token accounting covered. Tested SQLite only. See RUNBOOK for release and rollback.
+- Order repository, service, schemas and routes now return bounded history pages. Frontend API, query hooks,
+  OrdersPage and tests cover Show more and immediate matching previews. BrewBuddyPage shows reservations
+  and accurate support instructions. Tests cover timestamp ties and new rows inserted between pages.
+- Ran `python -m pytest -o addopts='' -q` without polling overrides, `ruff check .`, `ruff format --check .`
+  and `mypy app baseline.py scripts`. One warning about Starlette's deprecated AnyIO alias.
+- From frontend ran `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build`
+  and `SCREENSHOTS=1 npm run test:e2e` on ports 18112/15178. Used existing dependencies.
+- `python scripts/bench_100k.py --json <temporary-output>` recorded 4.04 ms median and 5.46 ms p95 for
+  the first 25 of 500 orders over in-process HTTP. Saved as `docs/evidence/after/bench_100k_paged.json`.
+- `python ../eval/evaluation.py run --provider mock` gave 2,388.3 vs 349.4 estimated mean input tokens,
+  15 vs 9 simulated calls. Updated README, RUNBOOK and SUBMISSION. The live plan check found no Gemini
+  key. The offline upper-bound calculation with repository pricing was ₹4.20 rounded, before prior spend.
+  Recalculate with the configured provider and approved limit before any paid run.
+
+## Phase 9 · Dispatch estimates and local verification
+
+- `backend/app/services/orders/service.py` and `schemas/orders.py` expose a separate order-age warning
+  on shipped orders missing dispatch time. Confirmed counts still use only real dispatch timestamps.
+- Updated `frontend/src/components/badges.tsx`, order types, queue copy and fixtures. The API checks
+  cover DB10231, a newer order, exact threshold, one second over, recent dispatch and delivered status.
+  The UI test and Playwright AWB workflow check both the warning and its separation from confirmed delays.
+- Backend commands from Phase 8 passed again with 346 tests and one existing Starlette warning.
+  The offline-only instruction still applies. No model API calls, remote uploads or deployments.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
 |---|---|---|---|
-| Backend tests | Verified | `pytest` → 323 passed, 0 skipped (2026-12-12, final) | — |
-| ruff / ruff format / mypy | Verified | clean on backend + `eval/evaluation.py` (final) | — |
-| Frontend `npm ci && lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 48 passed; JS 301.16 kB / 94.92 kB gzip (final) | — |
+| Backend tests | Verified | `pytest` → 346 passed, 0 skipped (Phase 9) | — |
+| ruff / ruff format / mypy | Verified | clean on backend (Phase 8) | — |
+| Frontend `lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 49 passed, JS 301.97 kB / 95.14 kB gzip (Phase 9) | — |
 | Frontend dependency audit | Verified | `npm audit` → 0 vulnerabilities after vitest 4.1.12 | — |
 | Backend dependency audit | Awaiting environment | `pip-audit` not installed | run `pip-audit -r backend/requirements.txt` (candidate or CI) |
-| Playwright `npm run test:e2e` | Verified | 46 passed, 0 skipped, 0 retries (final) | — |
+| Playwright `npm run test:e2e` | Verified | 46 passed, 0 skipped, 0 retries (Phase 9) | — |
 | Playwright `SCREENSHOTS=1 npm run test:e2e` | Verified | 46 passed; `docs/screenshots/`, `docs/evidence/after/` regenerated | — |
 | Model prices and FX in `config/model_pricing.json` | Verified | re-checked 2026-12-12 (Phase 7) | re-check before a live run if older than 30 days |
 | KB 5 originals + 15 added, unique IDs, facts consistent | Verified | `tests/ai/test_knowledge_base_retrieval.py` | — |
@@ -188,7 +221,7 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
 | Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
-| Mock run published in `results/` | Verified | run `20261212T180352Z-66c1ae` at `1cd67af` (Phase 7) | — |
+| Mock run published in `results/` | Verified | run `20261212T182529Z-3590bd` at `9d30f4f+dirty` (Phase 8) | — |
 | Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
@@ -196,7 +229,7 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 | Ticket N+1 / single resolution / cursor pages | Verified | `tests/test_tickets_dashboard.py` | — |
 | Dashboard counts = list totals | Verified | `test_dashboard_counts_equal_the_lists_they_link_to` | — |
 | Production config, auth, logs, probes, static serving | Verified | `tests/test_app.py` | real gateway/IdP: Awaiting environment |
-| UI redesign (section 5) | Verified | Vitest 48, Playwright 46, `docs/evidence/after/` | — |
+| UI redesign (section 5) | Verified | Vitest 49, Playwright 46, `docs/evidence/after/` | — |
 | WCAG 2.2 AA: reflow at 320 px, 44 px targets, focus, reduced motion | Verified | `e2e/responsive.spec.ts` | — |
 | WCAG 2.2 AA: screen reader and automated axe scan | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
@@ -213,12 +246,10 @@ Changed: `.github/workflows/ci.yml`, `docs/{RUNBOOK,SUBMISSION}.md`, `README.md`
 
 ## Next action
 
-Agent work in this brief is complete; everything left is in the Awaiting rows above. The candidate does these, in order:
+1. Finish the required Part B evidence. Configure the provider locally, check the plan, get spend approval,
+   run the paired evaluation, grade all 30 answers blind and update the README from the report.
+2. Complete the personal AI decision in AI_NOTES and export genuine, redacted session logs.
+3. Record the walkthrough with the live results and one AI correction. Verify repository access and CI before submission.
+4. Keep production sign-off separate. Check the outstanding environment and owner items in the ledger.
 
-1. Write the AI_NOTES decision.
-2. Export and redact the logs.
-3. Optionally, run the live benchmark: `plan`, then `run --max-spend-inr`, then `grade --blind`, then `report`, and paste the table into the README.
-4. Record the video.
-5. Push and submit.
-
-If code changes after this, rerun section 8 and the mock evaluation at the new clean revision.
+Rerun checks after code changes. Keep run IDs and working tree status visible with every evaluation.

@@ -16,9 +16,11 @@ export const useAnalytics = (days = 30) =>
 export const useAppSettings = () => useQuery({ queryKey: ['settings'], queryFn: api.settings })
 
 export const useOrderSearch = (q: string, type: SearchType) =>
-  useQuery({
+  useInfiniteQuery({
     queryKey: ['orders', 'search', q, type],
-    queryFn: () => api.searchOrders(q, type),
+    queryFn: ({ pageParam }) => api.searchOrders(q, type, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: q.trim().length > 0,
     retry: false,
   })

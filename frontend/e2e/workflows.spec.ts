@@ -31,6 +31,9 @@ test.describe('Workflow 1: find a customer and their orders', () => {
     await page.getByRole('button', { name: 'Search', exact: true }).click()
     const matched = page.getByRole('article', { name: 'Order DB10231' })
     await expect(matched.getByText('Matched', { exact: true })).toBeVisible()
+    await expect(matched.getByText('Dispatch date unavailable')).toBeVisible()
+    await expect(matched.getByText('Estimated delay — verify dispatch')).toBeVisible()
+    await expect(matched.getByText(/Delayed · dispatched/)).toHaveCount(0)
     expect(await page.getByTestId('order-card').count()).toBeGreaterThan(1)
   })
 
@@ -100,7 +103,7 @@ test('Workflow 3: Brew Buddy answers from the KB and hands order questions to su
 
   await composer.fill('where is my order??')
   await composer.press('Enter')
-  await expect(page.getByText('Handed to support · no AI call')).toBeVisible()
+  await expect(page.getByText('Support instructions · no AI call')).toBeVisible()
 
   if (process.env.SCREENSHOTS) {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/evidence/after')

@@ -209,3 +209,18 @@ def test_pricing_problems_flag_unverified_stale_and_missing() -> None:
     assert "more than 30 days" in _table(date(2026, 10, 1)).problems("m", today)[0]
     assert "no price" in _table(date(2026, 12, 1)).problems("other", today)[0]
     assert any("USD→INR" in p for p in _table(date(2026, 12, 1), None).problems("m", today))
+
+
+@pytest.mark.parametrize(
+    "usage",
+    [
+        {"promptTokenCount": 100},
+        {"promptTokenCount": 100, "candidatesTokenCount": -1},
+        {"promptTokenCount": 100, "candidatesTokenCount": 1, "thoughtsTokenCount": -1},
+    ],
+)
+def test_partial_or_negative_usage_cannot_release_a_reservation(usage) -> None:
+    body = {**GEMINI_OK, "usageMetadata": usage}
+    with pytest.raises(LLMResponseError) as caught:
+        gemini(FakePost(httpx.Response(200, json=body))).generate("s", "u")
+    assert caught.value.maybe_billed

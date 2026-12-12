@@ -4,7 +4,9 @@ from datetime import datetime, timedelta
 import pytest
 
 from app.core.config import Settings
-from app.services.ai.assistant import SpendGuard
+from app.db import migrations
+from app.db.session import build_engine
+from app.services.ai.budget import SpendGuard
 from app.services.ai.intents import (
     BUDGET_FALLBACK,
     ERROR_FALLBACK,
@@ -248,10 +250,18 @@ def test_cache_key_differs_for_different_questions(settings: Settings) -> None:
     assert len(fake.calls) == 2
 
 
-def test_daily_budget_stops_paid_calls(settings: Settings) -> None:
+@pytest.fixture
+def budget_engine(tmp_path):
+    engine = build_engine(f"sqlite:///{tmp_path / 'budget.db'}")
+    migrations.upgrade(engine)
+    yield engine
+    engine.dispose()
+
+
+def test_daily_budget_stops_paid_calls(settings: Settings, budget_engine) -> None:
     fake = RecordingProvider(input_tokens=1_000_000, output_tokens=0)  # ₹~9 per call
     now = datetime(2026, 11, 27, 12, 0)
-    guard = SpendGuard(daily_budget_inr=5.0, clock=lambda: now)
+    guard = SpendGuard(engine=budget_engine, daily_budget_inr=5.0, clock=lambda: now)
     bot = build_test_assistant(settings, provider=fake)
     bot.spend_guard = guard
     first = bot.answer("How do I make cold brew at home?")
@@ -261,22 +271,29 @@ def test_daily_budget_stops_paid_calls(settings: Settings) -> None:
     assert len(fake.calls) == 1
 
 
-def test_mock_answers_are_not_priced_or_charged_to_the_budget(settings: Settings) -> None:
+def test_mock_answers_are_not_priced_or_charged_to_the_budget(
+    settings: Settings, budget_engine
+) -> None:
     bot = build_test_assistant(settings)  # offline mock provider, estimated usage
-    bot.spend_guard = SpendGuard(daily_budget_inr=5.0, clock=lambda: datetime(2026, 11, 27, 12))
+    bot.spend_guard = SpendGuard(
+        engine=budget_engine, daily_budget_inr=5.0, clock=lambda: datetime(2026, 11, 27, 12)
+    )
     result = bot.answer("How do I make cold brew at home?")
     assert result.llm_called and result.usage_source == "estimated"
     assert result.cost_usd is None and result.cost_inr is None
     assert bot.spend_guard.spent_today_inr == 0.0
 
 
-def test_spend_guard_resets_on_the_next_india_day() -> None:
+def test_spend_guard_resets_on_the_next_india_day(budget_engine) -> None:
     moment = [datetime(2026, 11, 27, 23, 59)]
-    guard = SpendGuard(daily_budget_inr=1.0, clock=lambda: moment[0])
-    guard.record(2.0)
-    assert guard.exhausted()
+    guard = SpendGuard(engine=budget_engine, daily_budget_inr=1.0, clock=lambda: moment[0])
+    hold = guard.reserve(1.0)
+    assert hold and guard.reserve(0.01) is None
     moment[0] += timedelta(minutes=2)
-    assert not guard.exhausted() and guard.spent_today_inr == 0.0
+    assert guard.spent_today_inr == 0.0
+    assert guard.reserve(0.5)
+    guard.settle(hold, 0.25)
+    assert guard.spent_today_inr == 0.5
 
 
 def test_provider_status_degrades_after_repeated_failures(settings: Settings) -> None:
@@ -302,3 +319,94 @@ def test_mock_provider_reports_estimated_usage(assistant) -> None:
     assert result.usage_source == "estimated"
     assert result.answer.startswith("(Mock answer from kb-002)")
     assert assistant.provider_status == "offline_mock"
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the tracking number for DB10231?",
+        "DB10231 tracking link please",
+        "AWB for db10231?",
+    ],
+)
+def test_tracking_reference_skips_provider(bot, fake, question) -> None:
+    result = bot.answer(question)
+    assert result.route == "order_handover"
+    assert "DB10231" in result.answer and not fake.calls
+
+
+def test_unopened_product_is_not_a_late_order(bot, fake) -> None:
+    result = bot.answer("I still haven't opened my cold brew. How long will it last?")
+    assert result.route == "llm"
+    assert "kb-014" in kb_ids_in_prompt(fake.calls[0][0])
+
+
+@pytest.mark.parametrize("verb", ["grown", "sourced", "roasted"])
+def test_unsupported_origin_question(bot, fake, verb) -> None:
+    assert bot.answer(f"Where is my coffee {verb}?").route == "out_of_scope"
+    assert not fake.calls
+
+
+@pytest.mark.parametrize("angry_first", [False, True])
+def test_cache_preserves_tone(settings, fake, angry_first) -> None:
+    bot = build_test_assistant(settings, provider=fake, cache=True)
+    questions = ["How long does delivery take?", "HOW LONG DOES DELIVERY TAKE?!"]
+    if angry_first:
+        questions.reverse()
+    for q in questions:
+        assert not bot.answer(q).cached
+        assert ("seems upset" in fake.calls[-1][0]) == q.isupper()
+    for q in questions:
+        assert bot.answer(q).cached
+    assert len(fake.calls) == 2
+
+
+def test_coupon_does_not_change_tone(bot, fake) -> None:
+    bot.answer("Can I use FIRSTBREW with another offer on my first order?")
+    assert "seems upset" not in fake.calls[0][0]
+    bot.answer("FIRSTBREW doesn't work!! This is ridiculous!")
+    assert "seems upset" in fake.calls[1][0]
+
+
+def test_insufficient_remaining_budget_prevents_call(bot, fake, budget_engine) -> None:
+    bot.spend_guard = SpendGuard(0.0001, budget_engine)
+    assert bot.answer("How long does delivery take?").route == "budget_exhausted"
+    assert not fake.calls
+
+
+def test_budget_atomic_across_connections_and_restarts(budget_engine) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    guards = [SpendGuard(1, budget_engine) for _ in range(8)]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        holds = list(pool.map(lambda guard: guard.reserve(0.6), guards))
+    assert sum(h is not None for h in holds) == 1
+    budget_engine.dispose()
+    restarted = build_engine(str(budget_engine.url))
+    try:
+        guard = SpendGuard(1, restarted)
+        assert guard.spent_today_inr == 0.6
+        assert guard.reserve(0.41) is None
+        assert guard.reserve(0.4)
+    finally:
+        restarted.dispose()
+
+
+def test_budget_reconciles_actual_and_unknown_costs(bot, fake, budget_engine) -> None:
+    guard = bot.spend_guard = SpendGuard(1, budget_engine)
+    fake.error = LLMError("not sent")
+    bot.answer("How long does delivery take?")
+    assert guard.spent_today_inr == 0
+    fake.error = None
+    result = bot.answer("How long does delivery take?")
+    assert guard.spent_today_inr == pytest.approx(result.cost_inr, abs=0.000001)
+    fake.error = LLMTimeoutError("timeout", maybe_billed=True)
+    bot.answer("How long does delivery take?")
+    assert guard.spent_today_inr > result.cost_inr + 0.001
+
+
+def test_unpriced_live_model_fails_closed_with_budget(bot, fake, budget_engine) -> None:
+    bot.spend_guard = SpendGuard(1, budget_engine)
+    fake.model = "unpriced"
+    assert bot.answer("How long does delivery take?").route == "budget_exhausted"
+    assert not fake.calls

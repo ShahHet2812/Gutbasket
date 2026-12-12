@@ -112,7 +112,7 @@ def create_app(
     app.state.clock = clock or (
         fixed_clock(settings.as_of_date) if settings.as_of_date else system_clock
     )
-    app.state.brew_buddy = assistant or build_brew_buddy(settings)
+    app.state.brew_buddy = assistant or build_brew_buddy(settings, engine=engine)
     app.state.metrics = RequestMetrics()
     app.state.chat_limiter = SlidingWindowLimiter(settings.chat_rate_limit_per_minute)
 

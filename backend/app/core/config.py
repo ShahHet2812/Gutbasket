@@ -54,8 +54,8 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=400, ge=16, le=4096)
     llm_temperature: float = Field(default=0.2, ge=0, le=2)
     llm_max_concurrency: int = Field(default=4, ge=1, le=64)
-    # Stop calling the provider for the rest of the day once measured spend reaches this.
-    llm_daily_budget_inr: float = Field(default=50.0, ge=0)
+    # Daily allowance for live chat, including in-flight reservations.
+    llm_daily_budget_inr: float = Field(default=50.0, ge=0, allow_inf_nan=False)
     chat_rate_limit_per_minute: int = Field(default=20, ge=1)
 
     retrieval_top_k: int = Field(default=3, ge=1, le=5)

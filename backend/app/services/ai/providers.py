@@ -75,6 +75,8 @@ def estimate_tokens(text: str) -> int:
 class LLMProvider(ABC):
     name: str
     reports_usage: bool = True
+    max_attempts = 1
+    max_tokens = 400
 
     def __init__(self, model: str) -> None:
         self.model = model
@@ -205,9 +207,11 @@ class GeminiProvider(_HTTPProvider):
             usage = data["usageMetadata"]
             input_tokens = int(usage["promptTokenCount"])
             # "Thinking" tokens are billed as output on Gemini 2.5 models.
-            output_tokens = int(usage.get("candidatesTokenCount", 0)) + int(
-                usage.get("thoughtsTokenCount", 0)
-            )
+            candidates = int(usage["candidatesTokenCount"])
+            thoughts = int(usage.get("thoughtsTokenCount", 0))
+            if input_tokens <= 0 or candidates <= 0 or thoughts < 0:
+                raise ValueError("Invalid token usage")
+            output_tokens = candidates + thoughts
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise LLMResponseError(
                 "Gemini response missing text or usage metadata",
@@ -251,6 +255,8 @@ class OpenAICompatibleProvider(_HTTPProvider):
             text = (data["choices"][0]["message"]["content"] or "").strip()
             input_tokens = int(data["usage"]["prompt_tokens"])
             output_tokens = int(data["usage"]["completion_tokens"])
+            if input_tokens <= 0 or output_tokens <= 0:
+                raise ValueError("Invalid token usage")
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise LLMResponseError(
                 "Response missing text or usage data", attempts=attempts, maybe_billed=True

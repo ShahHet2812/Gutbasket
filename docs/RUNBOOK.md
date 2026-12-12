@@ -74,7 +74,7 @@ no staff auth, answer text only, rate-limited per client address; put the websit
 
 **Rollback.** Redeploy the previous build. If the release included a migration, stop the app and either
 `python scripts/db.py downgrade <revision> --yes` (can drop columns added later) or restore the pre-migration
-backup (section 4). Revisions: `0001` initial schema, `0002` adds `shipped_at` and its indexes.
+backup (section 4). Revisions: `0001` initial schema, `0002` adds `shipped_at` and its indexes, and `0003` adds the daily chat ledger. Back up first. Downgrading below `0003` removes the ledger. Reconcile any current-day usage before enabling paid chat after a restore or rollback.
 
 ## 4. Backup and restore (SQLite)
 
@@ -95,17 +95,15 @@ These live in process memory. They are correct for one worker and reset on resta
 
 | Item | Effect with N workers or after a restart |
 |---|---|
-| Daily LLM budget (`LLM_DAILY_BUDGET_INR`) | Each worker has its own budget, so the real ceiling is N × budget; a restart resets today's spend. With N workers, set the value to total ÷ N. |
 | Chat rate limit (`CHAT_RATE_LIMIT_PER_MINUTE`) | Per worker, so up to N × limit per staff member or client. |
 | Answer cache | Per worker; cold after a restart. |
 | `/api/metrics` counters | Per worker; reset on restart. |
 
-Run one uvicorn worker for this team size. Measured on a throwaway 100,000-order database (one worker,
-`docs/evidence/after/bench_100k.json`): searches 2–11 ms median, list pages under 4 ms at any depth, dashboard
-stats 16 ms, analytics 47 ms. Analytics and stats are whole-table aggregates and grow linearly; order history is
-not paginated (a 500-order customer took 38 ms p95). If either matters, cache the dashboard for a minute and
-page the history. Move to Postgres, with a shared store for budget and rate limits, before running several
-workers or hosts.
+Keep one worker until rate limits are shared. The daily chat budget is already shared by processes
+using the same persistent database and allowance. Keep a consistent configuration across workers.
+The 100,000-order rehearsal in `docs/evidence/after/bench_100k_paged.json` measured 5.46 ms p95
+for the first 25 orders of a 500-order customer. The history count still grows with that customer's
+total. Dashboard aggregates grow with the whole database.
 
 ## 6. Logs, privacy and retention
 
@@ -123,8 +121,15 @@ workers or hosts.
 
 - Provider failures return a fixed fallback and are counted; they are never cached. `/api/health/ready` shows
   the provider status without failing readiness, because fallbacks still answer.
-- When today's measured spend reaches the budget, answers switch to the `budget_exhausted` fallback until
-  midnight India time. `LLM_DAILY_BUDGET_INR=0` switches the guard off (no ceiling); production refuses it.
+- Migration `0003` stores one `chat_spend` row per India calendar day, with no customer data. Before
+  a live chat call an atomic conditional write reserves the estimated maximum cost in millionths of
+  a rupee. The estimate uses UTF-8 bytes plus 128 framing tokens, the configured output limit and
+  all attempts. Unpriced calls and calls that do not fit the remaining allowance get a fallback.
+  Cached and fixed replies remain available. Successful usage replaces the hold. Confirmed unbilled
+  failures release it. Unknown billing or crashes leave the hold in place for that day. Reconcile
+  against provider billing when investigating a discrepancy. The UI includes outstanding reservations.
+- This is an application estimate. Keep prices and FX current and configure a provider-side cap
+  where available. `LLM_DAILY_BUDGET_INR=0` disables the guard outside production only.
 - Paid evaluation is CLI-only and needs an explicit spend limit:
   `python ../eval/evaluation.py plan` (worst case), then
   `python ../eval/evaluation.py run --provider gemini --max-spend-inr 5 --yes`. `ENABLE_EVAL_API` must stay off in

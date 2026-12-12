@@ -1,5 +1,5 @@
 {
-  "run_id": "20261212T180352Z-66c1ae",
+  "run_id": "20261212T182529Z-3590bd",
   "version": "baseline",
   "rows": [
     {
@@ -19,7 +19,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00029474399889295455,
+      "latency_s": 0.00026410700047563296,
       "starter_latency_s": 0.0
     },
     {
@@ -39,7 +39,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00027238400070928037,
+      "latency_s": 0.00023315599901252426,
       "starter_latency_s": 0.0
     },
     {
@@ -59,7 +59,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00023973899988050107,
+      "latency_s": 0.0002127130010194378,
       "starter_latency_s": 0.0
     },
     {
@@ -79,7 +79,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00023821899958420545,
+      "latency_s": 0.0002128530013578711,
       "starter_latency_s": 0.0
     },
     {
@@ -99,7 +99,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.0002197440007876139,
+      "latency_s": 0.00021135399947525002,
       "starter_latency_s": 0.0
     },
     {
@@ -119,7 +119,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00021468200066010468,
+      "latency_s": 0.0002002199998969445,
       "starter_latency_s": 0.0
     },
     {
@@ -139,7 +139,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.0002189739989262307,
+      "latency_s": 0.00019402500038268045,
       "starter_latency_s": 0.0
     },
     {
@@ -159,7 +159,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.000220697998884134,
+      "latency_s": 0.00020306099941080902,
       "starter_latency_s": 0.0
     },
     {
@@ -179,7 +179,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00020707800103991758,
+      "latency_s": 0.00019452000015007798,
       "starter_latency_s": 0.0
     },
     {
@@ -199,7 +199,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00020302299890317954,
+      "latency_s": 0.00019429799976933282,
       "starter_latency_s": 0.0
     },
     {
@@ -219,7 +219,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00021104999905219302,
+      "latency_s": 0.00019544200040400028,
       "starter_latency_s": 0.0
     },
     {
@@ -239,7 +239,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00021861399909539614,
+      "latency_s": 0.00021378000019467436,
       "starter_latency_s": 0.0
     },
     {
@@ -259,7 +259,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00022530000023834873,
+      "latency_s": 0.00020942099945386872,
       "starter_latency_s": 0.0
     },
     {
@@ -279,7 +279,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00023325100119109266,
+      "latency_s": 0.00021423099860840011,
       "starter_latency_s": 0.0
     },
     {
@@ -299,7 +299,7 @@
       "output_tokens": 20,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00021897700025874656,
+      "latency_s": 0.00020195999968564138,
       "starter_latency_s": 0.0
     }
   ]

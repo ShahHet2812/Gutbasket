@@ -72,7 +72,7 @@ describe('Dashboard', () => {
     const { user } = renderWithProviders(<App />)
     await user.type(screen.getByLabelText('Quick order search'), 'DB10231{Enter}')
     expect(await screen.findByRole('heading', { level: 1, name: 'Order Tracking' })).toBeInTheDocument()
-    expect(mocked.searchOrders).toHaveBeenCalledWith('DB10231', 'auto')
+    expect(mocked.searchOrders).toHaveBeenCalledWith('DB10231', 'auto', undefined)
   })
 })
 

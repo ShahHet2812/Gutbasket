@@ -222,9 +222,11 @@ def main() -> None:
             open_total = TicketRepository(s).count_open()
         r, w = args.repeat, args.warmup
         db_cases = {
-            "history: 500-order customer": db(lambda o, _t: o.list_for_phone(WHALE)),
-            "history: typical customer": db(lambda o, _t: o.list_for_phone(info["typical_phone"])),
-            "history: unknown phone (miss)": db(lambda o, _t: o.list_for_phone(MISS_PHONE)),
+            "history: 500-order customer": db(lambda o, _t: o.list_for_phone(WHALE, 500)),
+            "history: typical customer": db(
+                lambda o, _t: o.list_for_phone(info["typical_phone"], 25)
+            ),
+            "history: unknown phone (miss)": db(lambda o, _t: o.list_for_phone(MISS_PHONE, 25)),
             "order by id: hit": db(lambda o, _t: [o.get_by_order_id(info["order_id"])]),
             "order by id: miss": db(lambda o, _t: [] if o.get_by_order_id("DB0") is None else [1]),
             "AWB: unique": db(lambda o, _t: o.list_by_awb(info["unique_awb"])),
@@ -276,7 +278,7 @@ def main() -> None:
             deep_d, skip_d = cursor_after("/api/orders/flags/delayed?limit=100", 20)
             deep_t, skip_t = cursor_after("/api/tickets?status=open&limit=100", 20)
             routes = {
-                "search: 500-order customer": f"/api/orders/search?q={WHALE}",
+                "search: 500-order customer (first 25)": f"/api/orders/search?q={WHALE}",
                 "search: typical customer": f"/api/orders/search?q={info['typical_phone']}",
                 "search: unknown phone (miss)": f"/api/orders/search?q={MISS_PHONE}",
                 "search: order id": f"/api/orders/search?q={info['order_id']}",

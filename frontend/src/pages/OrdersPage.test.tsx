@@ -31,7 +31,7 @@ describe('OrdersPage search', () => {
     expect(within(cards[0]).getByText('Latest')).toBeInTheDocument()
     expect(within(cards[1]).queryByText('Latest')).not.toBeInTheDocument()
     expect(screen.queryByText('Matched')).not.toBeInTheDocument()
-    expect(mocked.searchOrders).toHaveBeenCalledWith('9876500011', 'auto')
+    expect(mocked.searchOrders).toHaveBeenCalledWith('9876500011', 'auto', undefined)
     expect(screen.getByText('2 open tickets')).toBeInTheDocument()
   })
 
@@ -48,7 +48,7 @@ describe('OrdersPage search', () => {
     expect(within(matched).queryByText('Latest')).not.toBeInTheDocument()
     expect(within(matched).getByText('Delayed · dispatched 8 days ago')).toBeInTheDocument()
     expect(within(matched).getByText('19 Nov 2026')).toBeInTheDocument()
-    expect(mocked.searchOrders).toHaveBeenCalledWith('db10231', 'order_id')
+    expect(mocked.searchOrders).toHaveBeenCalledWith('db10231', 'order_id', undefined)
   })
 
   it('distinguishes delayed, in-transit and unknown-dispatch states', async () => {
@@ -69,6 +69,12 @@ describe('OrdersPage search', () => {
             shipped_at: '2026-11-25T10:00:00+05:30',
             days_since_shipped: 2,
           }),
+          order({
+            order_id: 'DB4',
+            status: 'shipped',
+            delay_state: 'dispatch_unknown',
+            is_delay_estimated: true,
+          }),
           delayedOrder,
           order({ order_id: 'DB3', status: 'delivered', shipped_at: '2026-11-01T10:00:00+05:30' }),
         ],
@@ -79,6 +85,9 @@ describe('OrdersPage search', () => {
     const card = async (id: string) => screen.findByRole('article', { name: `Order ${id}` })
     expect(within(await card('DB1')).getByText('Dispatch date unavailable')).toBeInTheDocument()
     expect(within(await card('DB1')).getByText('Not recorded')).toBeInTheDocument()
+    expect(within(await card('DB1')).queryByText(/Estimated delay/)).not.toBeInTheDocument()
+    expect(within(await card('DB4')).getByText('Estimated delay — verify dispatch')).toBeInTheDocument()
+    expect(within(await card('DB4')).getByText('Based on order date only')).toBeInTheDocument()
     expect(within(await card('DB2')).getByText('In transit · 2 days')).toBeInTheDocument()
     expect(within(await card('DB10231')).getByText(/^Delayed/)).toBeInTheDocument()
     expect(within(await card('DB3')).queryByText(/Delayed|In transit/)).not.toBeInTheDocument()
@@ -184,4 +193,24 @@ describe('OrdersPage exception lists', () => {
     expect(await screen.findByText('Every shipped order has tracking')).toBeInTheDocument()
     expect(mocked.flaggedOrders).toHaveBeenLastCalledWith('missing-tracking', undefined, 10)
   })
+})
+
+it('previews an older match and folds it into the timeline without duplicates', async () => {
+  const match = searchResult({ search_type: 'order_id', matched_order_id: 'DB10231' })
+  mocked.searchOrders
+    .mockResolvedValueOnce({
+      ...match,
+      orders: [match.orders[0]],
+      matched_order: match.orders[1],
+      next_cursor: 'older',
+    })
+    .mockResolvedValueOnce({ ...match, orders: [match.orders[1]] })
+  const { user } = renderWithProviders(<OrdersPage />, { route: '/orders?q=DB10231&type=order_id' })
+  expect(await screen.findByText('Matched')).toBeInTheDocument()
+  const history = screen.getByTestId('order-history')
+  expect(within(history).getAllByTestId('order-card')).toHaveLength(1)
+  await user.click(screen.getByRole('button', { name: 'Show more' }))
+  expect(await within(history).findByText('Matched')).toBeInTheDocument()
+  expect(screen.getAllByTestId('order-card')).toHaveLength(2)
+  expect(mocked.searchOrders).toHaveBeenLastCalledWith('DB10231', 'order_id', 'older')
 })

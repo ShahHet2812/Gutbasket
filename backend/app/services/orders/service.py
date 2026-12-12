@@ -44,33 +44,55 @@ class OrderService:
             shipped_at=order.shipped_at,
             delay_state=state,
             is_delayed=state == "delayed",
+            # An order-age warning for staff only. Never infer a dispatch timestamp.
+            is_delay_estimated=state == "dispatch_unknown"
+            and order.created_at < delay_cutoff(self.now, self.threshold_days),
             days_since_created=days_since(order.created_at, self.now),
             days_since_shipped=days_since(order.shipped_at, self.now) if order.shipped_at else None,
             missing_tracking=has_missing_tracking(order),
         )
 
-    def _customer(self, phone: str, orders: Sequence[Order]) -> CustomerSummary:
+    def _history_page(
+        self, phone: str, params: CursorParams
+    ) -> tuple[CustomerOrderHistory, str] | None:
+        after = None
+        if params.cursor:
+            created_at, order_id = decode_cursor(params.cursor, (datetime, str))
+            after = (created_at, order_id)
+        rows = self.orders.list_for_phone(phone, params.limit + 1, after)
+        first = self.orders.list_for_phone(phone, 1) if after else rows
+        if not first:
+            return None
+        latest = first[0]
+        total = (
+            self.orders.count_for_phone(phone) if after or len(rows) > params.limit else len(rows)
+        )
+        page = self._cursor_page(rows, params, total, "created_at")
         open_count = self.tickets.open_counts_for_phones([phone]).get(phone, 0)
-        return CustomerSummary(
+        customer = CustomerSummary(
             phone=phone,
-            # orders are newest first, so this is the most recent name on file
-            name=orders[0].customer_name,
-            total_orders=len(orders),
+            name=latest.customer_name,
+            total_orders=total,
             open_tickets=open_count,
             has_multiple_open_tickets=open_count > 1,
         )
+        return CustomerOrderHistory(
+            customer=customer, orders=page.items, next_cursor=page.next_cursor
+        ), latest.order_id
 
-    def search(self, raw_query: str, requested: SearchType) -> OrderSearchResponse:
+    def search(
+        self, raw_query: str, requested: SearchType, params: CursorParams
+    ) -> OrderSearchResponse:
         parsed = parse_search_query(raw_query, requested)
         phone: str | None = None
-        matched_order_id: str | None = None
+        match: Order | None = None
 
         if parsed.search_type is SearchType.PHONE:
             phone = parsed.value
         elif parsed.search_type is SearchType.ORDER_ID:
             match = self.orders.get_by_order_id(parsed.value)
             if match:
-                phone, matched_order_id = match.customer_phone, match.order_id
+                phone = match.customer_phone
         else:
             matches = self.orders.list_by_awb(parsed.value)
             if len({m.customer_phone for m in matches}) > 1:
@@ -98,10 +120,11 @@ class OrderService:
                 )
             if matches:
                 # Same customer on every match: the newest order carrying this AWB.
-                phone, matched_order_id = matches[0].customer_phone, matches[0].order_id
+                match = matches[0]
+                phone = match.customer_phone
 
-        orders = self.orders.list_for_phone(phone) if phone else []
-        if not orders:
+        result = self._history_page(phone, params) if phone else None
+        if result is None:
             label = parsed.search_type.value.replace("_", " ")
             return OrderSearchResponse(
                 query=parsed.value,
@@ -110,14 +133,25 @@ class OrderService:
                 orders=[],
                 message=f"No orders found for {label} {parsed.value}.",
             )
+        history, latest_id = result
+        # Show an older match immediately without moving it out of chronological order.
+        preview = None
+        if (
+            match
+            and not params.cursor
+            and all(o.order_id != match.order_id for o in history.orders)
+        ):
+            preview = self.to_out(match)
         return OrderSearchResponse(
             query=parsed.value,
             search_type=parsed.search_type,
             found=True,
-            matched_order_id=matched_order_id,
-            latest_order_id=orders[0].order_id,
-            customer=self._customer(orders[0].customer_phone, orders),
-            orders=[self.to_out(o) for o in orders],
+            matched_order_id=match.order_id if match else None,
+            matched_order=preview,
+            latest_order_id=latest_id,
+            customer=history.customer,
+            orders=history.orders,
+            next_cursor=history.next_cursor,
         )
 
     def get_order(self, order_id: str) -> OrderOut:
@@ -126,15 +160,12 @@ class OrderService:
             raise NotFoundError(f"Order {order_id} not found")
         return self.to_out(order)
 
-    def history(self, order_id: str) -> CustomerOrderHistory:
+    def history(self, order_id: str, params: CursorParams) -> CustomerOrderHistory:
         order = self.orders.get_by_order_id(order_id.strip().upper())
-        if not order:
+        result = self._history_page(order.customer_phone, params) if order else None
+        if result is None:
             raise NotFoundError(f"Order {order_id} not found")
-        orders = self.orders.list_for_phone(order.customer_phone)
-        return CustomerOrderHistory(
-            customer=self._customer(order.customer_phone, orders),
-            orders=[self.to_out(o) for o in orders],
-        )
+        return result[0]
 
     def _cursor_page(
         self, rows: Sequence[Order], params: CursorParams, total: int, key: str

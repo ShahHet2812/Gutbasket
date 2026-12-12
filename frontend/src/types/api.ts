@@ -34,6 +34,7 @@ export interface Order {
   shipped_at: string | null
   delay_state: DelayState
   is_delayed: boolean
+  is_delay_estimated: boolean
   days_since_created: number
   days_since_shipped: number | null
   missing_tracking: boolean
@@ -61,6 +62,8 @@ export interface OrderSearchResponse {
   search_type: Exclude<SearchType, 'auto'>
   found: boolean
   matched_order_id: string | null
+  matched_order: Order | null
+  next_cursor: string | null
   latest_order_id: string | null
   customer: CustomerSummary | null
   orders: Order[]

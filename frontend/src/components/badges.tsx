@@ -55,13 +55,18 @@ export function DelayBadge({ order }: { order: Order }) {
   }
   if (order.delay_state === 'dispatch_unknown') {
     return (
-      <span
-        className={cx(base, 'bg-warn-soft text-warn ring-warn/30')}
-        title="Shipped, but no dispatch date is on record, so the delay cannot be confirmed"
-      >
-        <CircleHelp className="size-3.5" aria-hidden />
-        Dispatch date unavailable
-      </span>
+      <>
+        <span className={cx(base, 'bg-warn-soft text-warn ring-warn/30')}>
+          <CircleHelp className="size-3.5" aria-hidden />
+          Dispatch date unavailable
+        </span>
+        {order.is_delay_estimated && (
+          <span className="text-xs font-semibold text-warn">
+            <span>Estimated delay — verify dispatch</span>
+            <span className="block font-normal">Based on order date only</span>
+          </span>
+        )}
+      </>
     )
   }
   if (order.delay_state === 'in_transit') {

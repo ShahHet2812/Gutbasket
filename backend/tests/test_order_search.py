@@ -173,3 +173,43 @@ def test_parse_search_query_auto_detects(raw: str, expected: tuple) -> None:
 def test_parse_rejects_short_numbers_as_phone() -> None:
     with pytest.raises(InvalidInputError):
         parse_search_query("12345", SearchType.PHONE)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/orders/search?q=DB10231&limit=1",
+        "/api/orders/search?q=DL883201&limit=1",
+        "/api/orders/DB10231/history?limit=1",
+    ],
+)
+def test_history_pages_preserve_totals_and_order(client, path) -> None:
+    first = client.get(path).json()
+    assert [o["order_id"] for o in first["orders"]] == ["DB10233"]
+    assert first["next_cursor"] and first["customer"]["total_orders"] == 2
+    second = client.get(path + "&cursor=" + first["next_cursor"]).json()
+    assert second["customer"] == first["customer"]
+    assert [o["order_id"] for o in second["orders"]] == ["DB10231"]
+    assert second["next_cursor"] is None
+    if "/search" in path:
+        assert first["matched_order"]["order_id"] == "DB10231"
+        assert second["matched_order"] is None
+        assert first["latest_order_id"] == second["latest_order_id"] == "DB10233"
+
+
+def test_history_cursor_handles_ties_and_newer_inserts(client) -> None:
+    from tests.conftest import NOW, order
+
+    factory = client.app.state.session_factory
+    with factory.begin() as session:
+        for i in range(3):
+            session.add(order(f"DB7000{i}", "9123456789", "Same Time", NOW, "packed"))
+    path = "/api/orders/search?q=9123456789&limit=2"
+    first = client.get(path).json()
+    assert [o["order_id"] for o in first["orders"]] == ["DB70002", "DB70001"]
+    with factory.begin() as session:
+        session.add(order("DB70003", "9123456789", "Same Time", NOW, "packed"))
+    second = client.get(path + "&cursor=" + first["next_cursor"]).json()
+    assert [o["order_id"] for o in second["orders"]] == ["DB70000"]
+    assert second["latest_order_id"] == "DB70003"
+    assert second["next_cursor"] is None
