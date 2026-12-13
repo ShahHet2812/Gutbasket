@@ -255,6 +255,8 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 - In `frontend/`, lint, format, typecheck, Vitest and build passed. `E2E_BROWSER_CHANNEL=chromium npm run test:e2e` and `SCREENSHOTS=1 npm run test:e2e` on Google Chrome both passed. Dashboard images were refreshed.
 - From clean `bfc8a54`, `python ../eval/evaluation.py run --provider mock` produced `20261213T082337Z-7af904`. The active and archived comparisons match. Each version completed all 15 questions. Means were 2,388.3 and 349.4 estimated input tokens, with 15 and 9 simulated calls. The next assignment step is a separately authorised real run and personal grading.
 
+- [Hosted run 49086912558](https://github.com/ShahHet2812/Gutbasket/actions/runs/49086912558) passed on `3f15c1b`. All four jobs succeeded, including the original 320 px dashboard check and the new wide-font test. The job logs reported 353 backend, 2 PostgreSQL, 50 frontend and 59 browser tests. After this run, checkout, Python setup, Node setup and artifact upload moved to v6 to address GitHub’s Node 20 action warnings.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
@@ -287,7 +289,7 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Manual screen-reader pass | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
 | CI workflow file | Verified | `.github/workflows/ci.yml` parses; its eval step run locally | — |
-| Hosted CI configured and triggered | Verified | [GitHub Actions on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) | Check the status of the exact submission commit |
+| Hosted CI passed on 3f15c1b | Verified | [GitHub Actions on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) | Check the status of the exact submission commit |
 | RUNBOOK, README, AGENTS, ai-logs checklist, SUBMISSION (checklist, 4:45 script, live-round guide) | Verified | files written; every command and test name in them checked against the repo | — |
 | AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
 | AI_NOTES personal decision | Awaiting candidate | offline choice quoted | explain a real disagreement and why in your own words |
