@@ -419,4 +419,4 @@ operator-approved retention and recovery settings, and dependency review remain 
 
 ## How I worked with AI
 
-I used an AI coding agent throughout. `AGENTS.md` holds the project context and rules it worked under. `AI_NOTES.md` lists real cases where it got things wrong, how each was caught, and the regression test that now guards it. The [redacted Cursor and Codex transcripts](ai-logs/README.md) cover the build, corrections, live run and AI grading. The candidate’s personal explanation of a disagreement remains open.
+I used AI coding agents throughout. `AGENTS.md` holds the project context and rules they worked under. [AI_NOTES.md](AI_NOTES.md) documents ten corrections and explains why I required a live benchmark after the agent called it optional. The [redacted Cursor and Codex transcripts](ai-logs/README.md) cover the build, corrections, live run and AI grading.

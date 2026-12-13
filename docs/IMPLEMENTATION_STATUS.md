@@ -306,7 +306,7 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Hosted CI | Verified | [All four jobs passed on b0c36e8](https://github.com/ShahHet2812/Gutbasket/actions/runs/49090036188) | Check the exact submission commit |
 | Submission documentation | Verified | [Guide, evidence and live-round notes](SUBMISSION.md) | — |
 | AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
-| AI_NOTES personal decision | Awaiting candidate | Free-tier instruction recorded | describe a genuine disagreement and why |
+| AI_NOTES personal decision | Awaiting candidate | [Live benchmark decision](../AI_NOTES.md) based on Cursor messages 01 and 06 and Codex messages 14 and 70 | Review the wording against your own reasoning |
 | AI session logs | Verified | [Cursor and Codex project messages](../ai-logs/README.md) | review scope before submission |
 | Walkthrough video | Verified | [Captioned MP4 and transcript](WALKTHROUGH.md) | recorded before human grading |
 | Staff sign-in through a real gateway/IdP | Awaiting environment | gateway contract tested in `tests/test_app.py` | deploy behind oauth2-proxy or similar |
@@ -315,4 +315,4 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 
 ## Next action
 
-Complete the [personal grading and decision](SUBMISSION.md#2-before-submitting), then check the final commit on GitHub and send the links to the company. Production sign-off is tracked separately above.
+Finish grading and [review the decision wording](SUBMISSION.md#2-before-submitting), then check the final commit on GitHub and send the links to the company. Production sign-off is tracked separately above.

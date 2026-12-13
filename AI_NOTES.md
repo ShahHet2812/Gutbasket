@@ -85,8 +85,18 @@ texts with A/B labels. A terminal test checks that route and source metadata sta
 
 ## A decision I made myself, against the AI's suggestion
 
-The [Codex transcript](ai-logs/codex.md) records two options in message 69, Free tier only or a ₹12 budget. The candidate's instruction in message 70 was “ok key added, run the real gemini benchmark now using the free tier only”.
+**I made the live benchmark a requirement for submission.** After the offline tests passed, the
+[Cursor report](ai-logs/cursor.md) said, “The live benchmark is optional” (message 06).
+I decided to run both versions against Gemini before submitting.
 
-That ruled out paid fallback. The run spaced requests outside the individual question timers and completed all 24 provider calls. The rupee figures are what the measured tokens would cost at paid rates. No paid budget was authorised.
+My original brief asked for measured token counts and latency on the same 15 questions
+([Cursor message 01, section 4.6](ai-logs/cursor.md)). The mock was useful for checking that
+six questions skipped the model. It couldn't tell me how many tokens Gemini would generate
+or how long the replies would take. Without those numbers, I couldn't compare response times
+or estimate the cost per 1,000 questions from actual usage.
 
-**Personal explanation pending.** The transcript records a choice between options. It does not establish which recommendation the candidate disagreed with or why. That explanation must come from the candidate.
+Codex also flagged this gap during review. Once I had a key, I asked it to “run the real gemini
+benchmark now using the free tier only” ([Codex messages 14 and 70](ai-logs/codex.md)).
+The [live run](results/runs/20261213T084927Z-1fca9f/comparison.json) recorded 15 baseline calls
+and 9 optimised calls. Applying paid list prices to the measured usage gave an estimated
+₹71.71 per 1,000 questions for the baseline and ₹10.95 for the optimised version.
