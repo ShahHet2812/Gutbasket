@@ -1,0 +1,184 @@
+1
+00:00:00,350 --> 00:00:05,513
+“Where’s my order?” Asha has four orders and two
+open tickets. Which shipment does she mean?
+
+2
+00:00:05,983 --> 00:00:13,130
+This is Daily Brew. The dashboard turns a thousand fictional
+orders into a short list of cases that need attention.
+
+3
+00:00:13,650 --> 00:00:18,770
+On the left are late shipments. On the right
+are customers with more than one open ticket.
+
+4
+00:00:19,233 --> 00:00:25,420
+Open the first shipment. It left the warehouse over seven
+days ago, and there’s still no delivery confirmation.
+
+5
+00:00:25,900 --> 00:00:31,873
+Now let’s find Asha by phone. Her full history
+appears newest first. The latest order is packed.
+
+6
+00:00:32,400 --> 00:00:39,333
+Searching by order ID highlights an earlier shipment.
+Both orders stay visible, so the agent can tell them apart.
+
+7
+00:00:39,817 --> 00:00:46,387
+The courier’s tracking number finds that same shipment.
+Its order date is known, but its dispatch date is missing.
+
+8
+00:00:46,900 --> 00:00:53,215
+The warning asks the agent to verify dispatch.
+Counting this as a confirmed delay would inflate the queue.
+
+9
+00:00:53,733 --> 00:00:59,707
+Here’s Asha’s original message. She followed up
+the next morning, so the badge shows two open tickets.
+
+10
+00:01:00,233 --> 00:01:07,444
+For each open ticket, the console suggests a reply based
+on the latest order. This one explains the packed status.
+
+11
+00:01:07,983 --> 00:01:13,018
+But which order did she mean? Let’s edit the reply
+to ask before giving her the wrong update.
+
+12
+00:01:13,483 --> 00:01:19,286
+The draft survives a reload. Copy puts it on
+the clipboard, leaving the agent in control of sending.
+
+13
+00:01:19,817 --> 00:01:27,881
+Shipped replies include tracking when available. Delivered replies
+cover missing parcels, and returned orders get a different next step.
+
+14
+00:01:28,483 --> 00:01:36,142
+At one lakh orders, a database index keeps each
+customer’s orders together, sorted by date and order ID.
+
+15
+00:01:36,650 --> 00:01:44,543
+Even for a customer with 500 orders, the first 25 took under
+six milliseconds at the ninety-fifth percentile locally.
+
+16
+00:01:45,150 --> 00:01:52,659
+Brew Buddy starts with five supplied knowledge entries and fifteen
+new ones. The baseline sends all twenty for every question.
+
+17
+00:01:53,150 --> 00:02:00,830
+Let’s ask how to make cold brew. The offline demo shows the matching
+recipe, including the one-to-eight ratio and steeping time.
+
+18
+00:02:01,317 --> 00:02:08,805
+Open the explanation. BM25 ranks the passages by
+relevance, so we only need to send the top matches.
+
+19
+00:02:09,317 --> 00:02:16,229
+Ask the same question again. The cached answer avoids
+another model call. We disable caching for the benchmark.
+
+20
+00:02:16,733 --> 00:02:24,029
+A pregnancy question takes a different route. A fixed reply
+refers the customer to a doctor without calling the model.
+
+21
+00:02:24,567 --> 00:02:31,820
+Now ask, “Where’s my order?” Brew Buddy asks for the order number
+and hands over to support, without guessing a delivery date.
+
+22
+00:02:32,317 --> 00:02:38,610
+A cricket question is outside the knowledge base.
+The assistant acknowledges the gap and offers a handover.
+
+23
+00:02:39,150 --> 00:02:46,083
+The fifteen test questions include Hinglish, an angry
+complaint and a café question the knowledge base can’t answer.
+
+24
+00:02:46,567 --> 00:02:53,692
+Each question has a rubric. For storage, the answer needs
+both the seven-day limit and the correct fridge temperature.
+
+25
+00:02:54,317 --> 00:03:01,933
+Here are the saved Gemini 3.1 Flash-Lite results.
+We measured real requests separately from the offline demo.
+
+26
+00:03:02,400 --> 00:03:09,931
+The baseline called Gemini fifteen times. Six fixed replies
+brought that down to nine, with no retries or failures.
+
+27
+00:03:10,400 --> 00:03:19,168
+Average input dropped from about 2,784
+tokens to 319. Output fell from 52 to 26.
+
+28
+00:03:19,650 --> 00:03:27,373
+Average latency fell from 4.4 seconds to about one.
+One slow baseline response took 17 seconds.
+
+29
+00:03:27,900 --> 00:03:35,964
+At paid rates, a thousand questions would cost about 72
+rupees versus 11. The benchmark itself ran on the free tier.
+
+30
+00:03:36,483 --> 00:03:45,187
+We priced input and output separately, converted to rupees, then
+averaged across all fifteen questions, including the six local replies.
+
+31
+00:03:45,650 --> 00:03:53,863
+Codex rated 10 baseline answers and 14 optimised answers good.
+This is an AI review. Human grading is still pending.
+
+32
+00:03:54,400 --> 00:04:03,040
+Both answers correctly say offers can’t be combined. Both miss
+a required detail. First Brew gives ten percent off the first order.
+
+33
+00:04:03,567 --> 00:04:11,076
+For Dubai, the proposed design shares brewing facts,
+but filters delivery rules and prices by market before searching.
+
+34
+00:04:11,650 --> 00:04:18,114
+The coding assistant made a subtle mistake here.
+It forced the shipment badge onto one line. Local tests passed.
+
+35
+00:04:18,650 --> 00:04:25,839
+GitHub Actions caught it. With a wider font,
+the page exceeded the 320-pixel screen by three pixels.
+
+36
+00:04:26,317 --> 00:04:33,911
+The fix lets the badge wrap. A browser test now checks both
+the dashboard and order detail, including the badge’s own width.
+
+37
+00:04:34,483 --> 00:04:40,265
+Back to Asha. Brew Buddy knows when to hand over,
+and now the agent can ask which shipment she means.

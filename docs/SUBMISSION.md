@@ -1,6 +1,6 @@
 # Submission guide
 
-[Public repository](https://github.com/ShahHet2812/Gutbasket) · [Captioned recording](https://raw.githubusercontent.com/ShahHet2812/Gutbasket/main/docs/Daily-Brew-Walkthrough.mp4) · [AI session logs](../ai-logs/README.md) · [CI on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml)
+[Public repository](https://github.com/ShahHet2812/Gutbasket) · [Narrated recording · 4:42](https://raw.githubusercontent.com/ShahHet2812/Gutbasket/main/docs/Daily-Brew-Walkthrough.mp4) · [AI session logs](../ai-logs/README.md) · [CI on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml)
 
 ## 1. Evidence for the take-home
 
@@ -9,9 +9,9 @@
 | Setup and project context | [Quick start and next steps](../README.md) and [agent instructions](../AGENTS.md) |
 | Part B comparison | [15 Gemini pairs](../results/runs/20261213T084927Z-1fca9f/) and [table with cost formula](../README.md#results). All 24 model calls succeeded. Six questions used fixed replies. |
 | Part B quality | [AI review](../eval/reviews/20261213T084927Z-1fca9f.md) covers 30 answers. Personal grades remain open. |
-| Part C support tool | The recording shows delayed shipments, courier search and an editable ticket reply. The [100,000-order measurements](evidence/after/bench_100k_paged.json) cover paged lookup. |
+| Part C support tool | The recording shows both exception flags, search by phone, order ID and AWB, and a draft that survives a reload. The [100,000-order measurements](evidence/after/bench_100k_paged.json) cover paged lookup. |
 | How AI was used | [Cursor and Codex logs](../ai-logs/README.md) and [ten corrections and the decision to require a live benchmark](../AI_NOTES.md). |
-| Recording under five minutes | [2:17 MP4](Daily-Brew-Walkthrough.mp4) with [timestamped captions](WALKTHROUGH.md). The saved comparison starts at 01:02 and the narrow-screen bug at 01:55. |
+| Recording under five minutes | [4:42 MP4](Daily-Brew-Walkthrough.mp4) with English AI narration, on-screen captions, a [transcript](WALKTHROUGH.md) and [SRT subtitles](Daily-Brew-Walkthrough.en.srt). The Gemini table starts at 2:54 and the mobile layout mistake at 4:11. |
 
 ## 2. Before submitting
 
@@ -25,7 +25,7 @@
 
    Each decision is saved immediately. Enter `q` to pause and repeat the first Python command to resume. Give a reason for each bad answer. Use the resulting report for the human column in the README and discuss any regressions. Keep the AI review separate.
 2. **Review the decision in [AI_NOTES.md](../AI_NOTES.md).** Check that the explanation of why you required a live run reflects your reasoning. It draws on your original measurement requirements and the later Gemini request.
-3. **Check the final package.** Review the transcript scope, include any additional relevant sessions, and refresh the recorded quality section if you want it to show the completed human grades. Commit and push the grade files, report and documentation. Confirm that CI passes for that commit and that both public links work signed out.
+3. **Check the final package.** Review the transcript scope, include any additional relevant sessions, and review the AI grading segment at 3:45 if you update the video after completing the human grades. Commit and push the grade files, report and documentation. Confirm that CI passes for that commit and that both public links work signed out.
 4. **Send the repository and recording links** through the company’s submission channel. The transcripts are in the repository. Publishing to GitHub does not send the assignment to the company.
 
 Deployment work is tracked separately in the [runbook](RUNBOOK.md) and [implementation ledger](IMPLEMENTATION_STATUS.md#ledger).

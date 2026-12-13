@@ -243,7 +243,7 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
   comparisons match. Both completed 15 questions with zero failures. The mean estimated input
   was 2,388.3 versus 349.4 tokens and simulated attempts were 15 versus 9. The user chose offline
   model calls. There is no measured saving, latency, output token count or quality score.
-  The captioned recording shows Parts B and C, the mock table and a corrected tracking mistake.
+  The original offline recording showed Parts B and C, the mock table and a corrected tracking mistake. Phase 14 covers the current video.
   A role description accompanied the assignment. The assignment permits Part C in place of Part A.
 
 ## Phase 11 · GitHub Actions and grading, 13 December 2026 IST
@@ -265,10 +265,16 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 
 ## Phase 13 · Walkthrough and session records, 13 December 2026 IST
 
-- Recorded the [captioned walkthrough](Daily-Brew-Walkthrough.mp4) and [transcript](WALKTHROUGH.md) with a temporary seeded SQLite database and the offline chat provider. Analytics loaded the saved live comparison from Phase 12. The recording shows the AI scores independently of pending human grades. No benchmark was rerun.
-- Played through the capture sequence in Chrome and checked the encoded H.264 frames and timing. The 136.8-second recording includes a replay of the old single-line badge at 323 px and the corrected page at 320 px on the same 320 px viewport.
+- Recorded the earlier caption-only walkthrough and transcript with a temporary seeded SQLite database and the offline chat provider. Analytics loaded the saved live comparison from Phase 12. The recording shows the AI scores independently of pending human grades. No benchmark was rerun.
+- Played through the capture sequence in Chrome and checked the encoded H.264 frames and timing. That earlier recording included a replay of the old single-line badge at 323 px and the corrected page at 320 px on the same 320 px viewport.
 - Regenerated the five Analytics widths under `docs/evidence/after/` and the desktop and mobile copies under `docs/screenshots/`. In `frontend/`, `SCREENSHOTS=1 npm run test:e2e -- responsive.spec.ts -g 'analytics has no horizontal overflow|wide text at 320px'` passed all six tests. In `backend/`, `python -m pytest tests/ai/test_baseline_and_evaluation.py tests/ai/test_grading_cli.py` passed 30 tests with one Starlette deprecation warning.
 - Added [redacted project transcripts](../ai-logs/README.md), updated the previous excerpt, and reconciled README, AI_NOTES and SUBMISSION with the live run. The exports preserve the candidate’s Free-tier instruction. Personal motivation and grades were left to the candidate.
+
+## Phase 14 · Narrated walkthrough, 13 December 2026 IST
+
+- Replaced [the MP4](Daily-Brew-Walkthrough.mp4) at its existing public path. The 4:42 recording includes English AI narration, on-screen labels and 14 chapters. Updated the README, [submission guide](SUBMISSION.md) and [timestamped transcript](WALKTHROUGH.md), and added [English subtitles](Daily-Brew-Walkthrough.en.srt).
+- Captured the support console and Brew Buddy with a temporary database and the offline provider. Analytics shows the saved Gemini comparison from Phase 12. The AI review and pending human review are labelled separately.
+- Decoded the complete recording with `ffmpeg -v error -xerror -i docs/Daily-Brew-Walkthrough.mp4 -map 0:v:0 -map 0:a:0 -f null -`. Checked the 1080p H.264 video, AAC narration, chapter times, all 37 subtitle cues and the corresponding transcript rows. Ran `git diff --check`.
 
 ## Ledger
 
@@ -303,12 +309,12 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Manual screen-reader pass | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
 | CI workflow file | Verified | `.github/workflows/ci.yml` parses; its eval step run locally | — |
-| Hosted CI | Verified | [All four jobs passed on b0c36e8](https://github.com/ShahHet2812/Gutbasket/actions/runs/49090036188) | Check the exact submission commit |
+| Hosted CI | Verified | [All four jobs passed on 9bba990](https://github.com/ShahHet2812/Gutbasket/actions/runs/49094324014) | Check the exact submission commit |
 | Submission documentation | Verified | [Guide, evidence and live-round notes](SUBMISSION.md) | — |
 | AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
 | AI_NOTES personal decision | Awaiting candidate | [Live benchmark decision](../AI_NOTES.md) based on Cursor messages 01 and 06 and Codex messages 14 and 70 | Review the wording against your own reasoning |
 | AI session logs | Verified | [Cursor and Codex project messages](../ai-logs/README.md) | review scope before submission |
-| Walkthrough video | Verified | [Captioned MP4 and transcript](WALKTHROUGH.md) | recorded before human grading |
+| Walkthrough video | Verified | [Narrated MP4, subtitles and transcript](WALKTHROUGH.md) | recorded before human grading |
 | Staff sign-in through a real gateway/IdP | Awaiting environment | gateway contract tested in `tests/test_app.py` | deploy behind oauth2-proxy or similar |
 | Retention, backup schedule, log retention decisions | Awaiting candidate | `docs/RUNBOOK.md` sections 4 and 6 ("Decide") | business owner |
 | Part A | Not applicable | brief: optional appendix | — |

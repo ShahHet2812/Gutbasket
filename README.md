@@ -11,7 +11,9 @@ Part A was not attempted.
 
 > **Live benchmark completed.** [Gemini results](#results) cover 15 paired questions. The cost column uses paid list prices for comparison. The run used the Free tier. [AI review of all 30 answers](eval/reviews/20261213T084927Z-1fca9f.md) is complete. Human grading remains pending.
 
-[Watch the captioned walkthrough · 2:17](https://raw.githubusercontent.com/ShahHet2812/Gutbasket/main/docs/Daily-Brew-Walkthrough.mp4) · [Transcript and evidence](docs/WALKTHROUGH.md) · [AI session logs](ai-logs/README.md) · [AI notes](AI_NOTES.md)
+**[Watch the narrated walkthrough · 4:42](https://raw.githubusercontent.com/ShahHet2812/Gutbasket/main/docs/Daily-Brew-Walkthrough.mp4)** · [Transcript](docs/WALKTHROUGH.md) · [English subtitles](docs/Daily-Brew-Walkthrough.en.srt) · [AI session logs](ai-logs/README.md) · [AI notes](AI_NOTES.md)
+
+The 1080p video includes English AI narration, on-screen captions and 14 chapters. It opens with Asha’s support request. Brew Buddy starts at **1:45**, the recorded Gemini results at **2:54** and the mobile layout bug and fix at **4:11**.
 
 ![Dashboard](docs/screenshots/dashboard-desktop.png)
 
