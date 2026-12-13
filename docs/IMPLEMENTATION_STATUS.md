@@ -1,6 +1,6 @@
 # Implementation status
 
-Resume point for the second implementation pass (brief: "Daily Brew | Implementation brief").
+The phases below are chronological. For current evidence, see [the ledger](#ledger) and [submission guide](SUBMISSION.md).
 States allowed: **Verified**, **Failed**, **Awaiting candidate**, **Awaiting environment**, **Not applicable**.
 "Verified" means a command or test in this file was run and observed passing in this pass.
 
@@ -263,6 +263,13 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 - [Codex reviewed all 30 saved answers](../eval/reviews/20261213T084927Z-1fca9f.md) using `eval/expected.md` and `kb/`. The [structured review](../eval/reviews/20261213T084927Z-1fca9f.json) includes hashes of the exact answer strings. The README reports AI and human scores separately. The human verdict remains pending, and no additional Gemini requests were made for grading.
 - Verified all 30 answer hashes, mapped decisions, local links and the archived and published provider records. In `backend/`, `python -m pytest tests/ai/test_baseline_and_evaluation.py tests/ai/test_grading_cli.py` passed 30 tests on isolated data, with one Starlette deprecation warning.
 
+## Phase 13 · Walkthrough and session records, 13 December 2026 IST
+
+- Recorded the [captioned walkthrough](Daily-Brew-Walkthrough.mp4) and [transcript](WALKTHROUGH.md) with a temporary seeded SQLite database and the offline chat provider. Analytics loaded the saved live comparison from Phase 12. The recording shows the AI scores independently of pending human grades. No benchmark was rerun.
+- Played through the capture sequence in Chrome and checked the encoded H.264 frames and timing. The 136.8-second recording includes a replay of the old single-line badge at 323 px and the corrected page at 320 px on the same 320 px viewport.
+- Regenerated the five Analytics widths under `docs/evidence/after/` and the desktop and mobile copies under `docs/screenshots/`. In `frontend/`, `SCREENSHOTS=1 npm run test:e2e -- responsive.spec.ts -g 'analytics has no horizontal overflow|wide text at 320px'` passed all six tests. In `backend/`, `python -m pytest tests/ai/test_baseline_and_evaluation.py tests/ai/test_grading_cli.py` passed 30 tests with one Starlette deprecation warning.
+- Added [redacted project transcripts](../ai-logs/README.md), updated the previous excerpt, and reconciled README, AI_NOTES and SUBMISSION with the live run. The exports preserve the candidate’s Free-tier instruction. Personal motivation and grades were left to the candidate.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
@@ -296,21 +303,16 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Manual screen-reader pass | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
 | CI workflow file | Verified | `.github/workflows/ci.yml` parses; its eval step run locally | — |
-| Hosted CI passed on 3f15c1b | Verified | [GitHub Actions on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) | Check the status of the exact submission commit |
-| RUNBOOK, README, AGENTS, ai-logs checklist, SUBMISSION (checklist, 4:45 script, live-round guide) | Verified | files written; every command and test name in them checked against the repo | — |
+| Hosted CI | Verified | [All four jobs passed on b0c36e8](https://github.com/ShahHet2812/Gutbasket/actions/runs/49090036188) | Check the exact submission commit |
+| Submission documentation | Verified | [Guide, evidence and live-round notes](SUBMISSION.md) | — |
 | AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
-| AI_NOTES personal decision | Awaiting candidate | offline choice quoted | explain a real disagreement and why in your own words |
-| AI session logs exported to `ai-logs/` | Awaiting candidate | selected Codex messages only | export and redact complete sessions (candidate) |
-| Walkthrough video | Awaiting candidate | 1:39 offline captioned recording supplied separately | add live results and personal walkthrough, upload when authorised |
+| AI_NOTES personal decision | Awaiting candidate | Free-tier instruction recorded | describe a genuine disagreement and why |
+| AI session logs | Verified | [Cursor and Codex project messages](../ai-logs/README.md) | review scope before submission |
+| Walkthrough video | Verified | [Captioned MP4 and transcript](WALKTHROUGH.md) | recorded before human grading |
 | Staff sign-in through a real gateway/IdP | Awaiting environment | gateway contract tested in `tests/test_app.py` | deploy behind oauth2-proxy or similar |
 | Retention, backup schedule, log retention decisions | Awaiting candidate | `docs/RUNBOOK.md` sections 4 and 6 ("Decide") | business owner |
 | Part A | Not applicable | brief: optional appendix | — |
 
 ## Next action
 
-1. Personally grade all 30 answers from `20261213T084927Z-1fca9f` and update the README human column from the report.
-2. Complete the personal AI decision in AI_NOTES and export genuine, redacted session logs.
-3. Update the offline walkthrough with the live results and your own account of one AI correction. Verify repository access and CI before submission.
-4. Keep production sign-off separate. Check the outstanding environment and owner items in the ledger.
-
-Rerun checks after code changes. Keep run IDs and working tree status visible with every evaluation.
+Complete the [personal grading and decision](SUBMISSION.md#2-before-submitting), then check the final commit on GitHub and send the links to the company. Production sign-off is tracked separately above.

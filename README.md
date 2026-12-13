@@ -11,6 +11,8 @@ Part A was not attempted.
 
 > **Live benchmark completed.** [Gemini results](#results) cover 15 paired questions. The cost column uses paid list prices for comparison. The run used the Free tier. [AI review of all 30 answers](eval/reviews/20261213T084927Z-1fca9f.md) is complete. Human grading remains pending.
 
+[Watch the captioned walkthrough · 2:17](https://raw.githubusercontent.com/ShahHet2812/Gutbasket/main/docs/Daily-Brew-Walkthrough.mp4) · [Transcript and evidence](docs/WALKTHROUGH.md) · [AI session logs](ai-logs/README.md) · [AI notes](AI_NOTES.md)
+
 ![Dashboard](docs/screenshots/dashboard-desktop.png)
 
 ## Contents
@@ -158,7 +160,7 @@ cost_per_question_usd   = (input_tokens × input_price_per_1M + output_tokens ×
 
 The exchange rate and prices are recorded in `config/model_pricing.json` with their sources and dates. The benchmark uses the Gemini 3.1 Flash-Lite rate, separate from the demo model setting.
 
-### Running the live benchmark
+### Grading the saved run and repeating the benchmark
 
 To record your own grades for the **existing** run, no key or further API calls are needed. From the activated backend environment, run
 
@@ -417,4 +419,4 @@ operator-approved retention and recovery settings, and dependency review remain 
 
 ## How I worked with AI
 
-I used an AI coding agent throughout. `AGENTS.md` holds the project context and rules it worked under. `AI_NOTES.md` lists real cases where it got things wrong, how each was caught, and the regression test that now guards it. The [session excerpt](ai-logs/2026-12-13-codex-excerpt.md) covers the final review. Full exports and the candidate’s own decision rationale remain outstanding.
+I used an AI coding agent throughout. `AGENTS.md` holds the project context and rules it worked under. `AI_NOTES.md` lists real cases where it got things wrong, how each was caught, and the regression test that now guards it. The [redacted Cursor and Codex transcripts](ai-logs/README.md) cover the build, corrections, live run and AI grading. The candidate’s personal explanation of a disagreement remains open.

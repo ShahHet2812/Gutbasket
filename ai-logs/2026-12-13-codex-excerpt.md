@@ -1,7 +1,7 @@
 # Codex · 13 December 2026
 
 Selected messages copied from the final local review. Intervening tools and messages are omitted.
-This excerpt covers only the final pass. The original development sessions still need separate exports.
+This excerpt covers only the final pass. See the [transcript index](README.md) for the earlier build and later benchmark.
 
 **User**
 

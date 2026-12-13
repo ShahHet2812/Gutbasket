@@ -85,7 +85,8 @@ texts with A/B labels. A terminal test checks that route and source metadata sta
 
 ## A decision I made myself, against the AI's suggestion
 
-The recorded choice during the final review was “Keep model calls offline”. The agent had offered a
-live provider comparison. The offline choice leaves cost, latency and human quality scores unmeasured.
-The candidate still needs to explain a genuine disagreement and their own reason for it. The quoted
-choice alone does not establish that reason.
+The [Codex transcript](ai-logs/codex.md) records two options in message 69, Free tier only or a ₹12 budget. The candidate's instruction in message 70 was “ok key added, run the real gemini benchmark now using the free tier only”.
+
+That ruled out paid fallback. The run spaced requests outside the individual question timers and completed all 24 provider calls. The rupee figures are what the measured tokens would cost at paid rates. No paid budget was authorised.
+
+**Personal explanation pending.** The transcript records a choice between options. It does not establish which recommendation the candidate disagreed with or why. That explanation must come from the candidate.

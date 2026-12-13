@@ -1,57 +1,34 @@
 # Submission guide
 
-The [public repository](https://github.com/ShahHet2812/Gutbasket) is available. Submission to the company is still pending.
+[Public repository](https://github.com/ShahHet2812/Gutbasket) · [Captioned recording](https://raw.githubusercontent.com/ShahHet2812/Gutbasket/main/docs/Daily-Brew-Walkthrough.mp4) · [AI session logs](../ai-logs/README.md) · [CI on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml)
 
-## 1. Submission checklist
+## 1. Evidence for the take-home
 
-**Must do before submitting**
+| Requirement | Where to check |
+| --- | --- |
+| Setup and project context | [Quick start and next steps](../README.md) and [agent instructions](../AGENTS.md) |
+| Part B comparison | [15 Gemini pairs](../results/runs/20261213T084927Z-1fca9f/) and [table with cost formula](../README.md#results). All 24 model calls succeeded. Six questions used fixed replies. |
+| Part B quality | [AI review](../eval/reviews/20261213T084927Z-1fca9f.md) covers 30 answers. Personal grades remain open. |
+| Part C support tool | The recording shows delayed shipments, courier search and an editable ticket reply. The [100,000-order measurements](evidence/after/bench_100k_paged.json) cover paged lookup. |
+| How AI was used | [Cursor and Codex logs](../ai-logs/README.md) and [ten corrections](../AI_NOTES.md). The personal decision needs the candidate’s explanation. |
+| Recording under five minutes | [2:17 MP4](Daily-Brew-Walkthrough.mp4) with [timestamped captions](WALKTHROUGH.md). The saved comparison starts at 01:02 and the narrow-screen bug at 01:55. |
 
-- [ ] Write the "decision I made myself" section at the end of `AI_NOTES.md` in your own words, about something that really happened.
-- [ ] Export the AI session logs into `ai-logs/` and redact them (checklist in `ai-logs/README.md`).
-- [x] Complete the [live Part B run](../results/runs/20261213T084927Z-1fca9f/manifest.json). All 15 pairs completed without errors.
-- [x] Record the optional [AI review](../eval/reviews/20261213T084927Z-1fca9f.md) separately from the candidate’s grades.
-- [ ] From the activated backend environment, run `python ../eval/evaluation.py grade --blind --run 20261213T084927Z-1fca9f` and grade all 30 answers personally against `eval/expected.md`. Run `python ../eval/evaluation.py report --run 20261213T084927Z-1fca9f`, update the human column in the README and explain any regressions. No new provider calls are required.
-- [ ] Update the local captioned demo with the live results and a personal explanation of the AI mistake (4:45 script below), upload it where the brief asks, and put the link where the brief asks.
-- [ ] Read the README top to bottom once more; check the screenshots render on the hosting site.
-- [x] Publish the project on GitHub.
-- [ ] Check [CI on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) for the final commit, then submit the repository and walkthrough links to the company.
+## 2. Before submitting
 
-**Previously verified locally** (commands and dates in `docs/IMPLEMENTATION_STATUS.md`)
+1. **Grade the 30 saved answers personally.** Use the [expected facts](../eval/expected.md) for each question. From the repository root with the backend environment installed, run the following. The commands work offline.
 
-- [x] Fresh-clone setup in under 5 minutes; no key or account needed.
-- [x] Backend tests, lint, types; frontend lint, format, types, unit tests, build; Playwright end to end.
-- [x] Mock evaluation in `results/` with revision recorded, clearly labelled as not a benchmark.
-- [x] 100k-order benchmark and query plans in `docs/evidence/after/`.
-- [x] No secrets, `.env`, databases, virtualenvs or `node_modules` tracked.
+   ```bash
+   cd backend
+   .venv/bin/python ../eval/evaluation.py grade --blind --run 20261213T084927Z-1fca9f
+   .venv/bin/python ../eval/evaluation.py report --run 20261213T084927Z-1fca9f
+   ```
 
-**Optional**
+   Each decision is saved immediately. Enter `q` to pause and repeat the first Python command to resume. Give a reason for each bad answer. Use the resulting report for the human column in the README and discuss any regressions. Keep the AI review separate.
+2. **Explain one genuine disagreement.** Add the suggestion, what you chose and why to the final section of [AI_NOTES.md](../AI_NOTES.md). The spending choice is documented. Use another example if that choice was simply a preference.
+3. **Check the final package.** Review the transcript scope, include any additional relevant sessions, and refresh the recorded quality section if you want it to show the completed human grades. Commit and push the grade files, report and documentation. Confirm that CI passes for that commit and that both public links work signed out.
+4. **Send the repository and recording links** through the company’s submission channel. The transcripts are in the repository. Publishing to GitHub does not send the assignment to the company.
 
-- [ ] Screen-reader pass (NVDA or VoiceOver) over the Dashboard, Tickets and Brew Buddy pages.
-- [x] Run the workflow on GitHub. See the status link above.
-
-## 2. Recording script (4:45)
-
-Before recording, verify that Analytics and the README show the same live run ID and graded results. Prepare the following:
-
-- Start the backend and frontend from a fresh `backend/daily_brew.db`, using the mock provider and the pinned clock from `.env.example`.
-- Set the browser to 1440 px wide. Open the README in a second tab.
-- Close other tabs and notifications.
-
-| Time | Show | Say (in your own words) |
-|---|---|---|
-| 0:00–0:20 | README header | What Daily Brew is; I did Parts B and C; everything runs offline with no key. |
-| 0:20–0:45 | Brew Buddy: ask "How do I make cold brew at home?" | Only 2–3 KB entries go into the prompt instead of the whole KB. Open "How this answer was produced" to show the route and sources. |
-| 0:45–1:10 | Ask "Is it okay to drink cold brew during pregnancy?", then "My order hasn't arrived yet" | Medical questions get a fixed referral to a doctor and order questions get a hand-over. Neither calls the LLM, because neither should be improvised. |
-| 1:10–1:40 | Analytics → evaluation table | Show the measured token averages, cost per 1,000 questions, latency, and good answers out of 15. Explain one grade and whether the result supports the claim. |
-| 1:40–2:10 | Dashboard | "What needs attention?": 47 delayed, 8 with no dispatch date, 7 missing tracking. Delayed means dispatched more than 7 days ago, in India time. I don't guess a dispatch date that doesn't exist. |
-| 2:10–2:35 | Click the first delayed order in the exception queue | It opens the customer's history with the matched order labelled and the latest order labelled separately. |
-| 2:35–2:55 | Orders: search `9876500011`, then `DL883201` | The timeline is newest first. Show the DB10231 warning and explain why order age alone cannot confirm a late shipment. |
-| 2:55–3:30 | Tickets: open T501, edit the reply, reload, copy | Suggested reply from the latest order (packed, DB10233). The edit survives a reload, Copy confirms only when the clipboard accepted it, and there is no Send button: agents paste into the real channel. |
-| 3:30–4:05 | README → "Would search still be fast with 1 lakh orders?" | B-tree indexes mean O(log n + k): the cost follows the answer size, not the table. Keyset pages: show the first-page timing for a 500-order history. Explain why counting all matches still takes work. |
-| 4:05–4:30 | AI session excerpt and regression test | Demonstrate one actual AI mistake you caught. Explain the symptom, your fix and the test that would have failed before it. |
-| 4:30–4:45 | — | With another week: a live benchmark on two models, model routing, courier webhooks for real dispatch dates. |
-
-Keep each segment to its slot. If something fails on camera, say so and move on. Don't re-record to hide it.
+Deployment work is tracked separately in the [runbook](RUNBOOK.md) and [implementation ledger](IMPLEMENTATION_STATUS.md#ledger).
 
 ## 3. Live-round guide
 
@@ -69,7 +46,7 @@ Where to make the likely live changes, and how to check each one. Run the named 
 
 Questions to be ready for, with the honest answer and where the evidence is:
 
-- **"Is it really cheaper?"** Not proven yet. The mock shows smaller prompts and fewer calls; cost needs the live run. (`results/comparison.json`, README Results)
+- **"Is it really cheaper?"** In the Free-tier run, provider usage implies ₹71.71 versus ₹10.95 per 1,000 questions at paid rates. Six fixed replies and shorter prompts explain the difference. Human quality grades are still pending. See the [live table](../README.md#results).
 - **"Why BM25 and not embeddings?"** 20 short keyword-heavy entries: no extra call or model, deterministic, testable. Embeddings would help paraphrases; that's on the next-week list.
 - **"What if the LLM is down?"** A distinct fallback is returned and counted, never cached. Readiness reports the provider but stays green. (`tests/ai/test_assistant.py`)
 - **"How do you stop medical advice?"** Medical questions never reach the model; they get a fixed referral. (`test_medical_questions_get_fixed_referral_without_llm`)
