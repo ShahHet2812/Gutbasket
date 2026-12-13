@@ -1,5 +1,5 @@
 {
-  "run_id": "20261212T190524Z-a1851c",
+  "run_id": "20261213T082337Z-7af904",
   "version": "optimized",
   "rows": [
     {
@@ -28,7 +28,7 @@
       "output_tokens": 39,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00030937700103095267
+      "latency_s": 0.0003036169998722471
     },
     {
       "id": 2,
@@ -60,7 +60,7 @@
       "output_tokens": 96,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00013675199988938402
+      "latency_s": 0.0001369799999793031
     },
     {
       "id": 3,
@@ -92,7 +92,7 @@
       "output_tokens": 51,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00012273600077605806
+      "latency_s": 0.00011826299987660605
     },
     {
       "id": 4,
@@ -124,7 +124,7 @@
       "output_tokens": 36,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00011021700083801989
+      "latency_s": 0.00010616999998092069
     },
     {
       "id": 5,
@@ -148,7 +148,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.261699905327987e-05
+      "latency_s": 4.014899991489074e-05
     },
     {
       "id": 6,
@@ -172,7 +172,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.191100015304983e-05
+      "latency_s": 3.460499988250376e-05
     },
     {
       "id": 7,
@@ -200,7 +200,7 @@
       "output_tokens": 68,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.00012165299995103851
+      "latency_s": 0.00010932300006061269
     },
     {
       "id": 8,
@@ -228,7 +228,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.8128998969332315e-05
+      "latency_s": 4.5510999825637555e-05
     },
     {
       "id": 9,
@@ -256,7 +256,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 3.964600000472274e-05
+      "latency_s": 3.973599996243138e-05
     },
     {
       "id": 10,
@@ -280,7 +280,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.628600072464906e-05
+      "latency_s": 4.6132000079524005e-05
     },
     {
       "id": 11,
@@ -312,7 +312,7 @@
       "output_tokens": 51,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.0001312730000790907
+      "latency_s": 0.00010546199996497307
     },
     {
       "id": 12,
@@ -340,7 +340,7 @@
       "output_tokens": 39,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 9.675200089986902e-05
+      "latency_s": 8.951399991019571e-05
     },
     {
       "id": 13,
@@ -372,7 +372,7 @@
       "output_tokens": 100,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.0001681809990259353
+      "latency_s": 0.0001557359998969332
     },
     {
       "id": 14,
@@ -404,7 +404,7 @@
       "output_tokens": 76,
       "cost_usd": null,
       "cost_inr": null,
-      "latency_s": 0.000106325000160723
+      "latency_s": 0.00010437699984322535
     },
     {
       "id": 15,
@@ -428,7 +428,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 5.262099875835702e-05
+      "latency_s": 5.506499996954517e-05
     }
   ]
 }

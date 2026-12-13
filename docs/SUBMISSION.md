@@ -1,6 +1,6 @@
 # Submission guide
 
-For the candidate. Nothing here is submitted, pushed or sent on your behalf. Tick items yourself.
+The [public repository](https://github.com/ShahHet2812/Gutbasket) is available. Submission to the company is still pending.
 
 ## 1. Submission checklist
 
@@ -9,10 +9,11 @@ For the candidate. Nothing here is submitted, pushed or sent on your behalf. Tic
 - [ ] Write the "decision I made myself" section at the end of `AI_NOTES.md` in your own words, about something that really happened.
 - [ ] Export the AI session logs into `ai-logs/` and redact them (checklist in `ai-logs/README.md`).
 - [ ] Complete the required Part B comparison. Configure a provider with usage reporting locally, using a free tier if available. From the activated backend, run `python ../eval/evaluation.py plan` first. Review the estimate and get approval for a spend limit well below the ₹200 assignment budget before calling the provider.
-- [ ] Run `python ../eval/evaluation.py run --max-spend-inr <approved-limit> --yes`. Check all 15 paired questions completed without errors. Run `python ../eval/evaluation.py grade --blind` and personally grade all 30 answers against `eval/expected.md`. Use `python ../eval/evaluation.py report` to produce the final README table. Save the matching artifacts and explain any regressions. A mock run alone leaves Step 5 incomplete.
+- [ ] Run `python ../eval/evaluation.py run --max-spend-inr <approved-limit> --yes`. Check all 15 paired questions completed without errors. Run `python ../eval/evaluation.py grade --blind --run <run-id>` and personally grade all 30 answers against `eval/expected.md`. Use `python ../eval/evaluation.py report --run <run-id>` to produce the final README table. Save the matching artifacts and explain any regressions. A mock run alone leaves Step 5 incomplete.
 - [ ] Update the local captioned demo with the live results and a personal explanation of the AI mistake (4:45 script below), upload it where the brief asks, and put the link where the brief asks.
 - [ ] Read the README top to bottom once more; check the screenshots render on the hosting site.
-- [ ] Push the branch and submit. (Not done by the agent.)
+- [x] Publish the project on GitHub.
+- [ ] Check [CI on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) for the final commit, then submit the repository and walkthrough links to the company.
 
 **Previously verified locally** (commands and dates in `docs/IMPLEMENTATION_STATUS.md`)
 
@@ -25,7 +26,7 @@ For the candidate. Nothing here is submitted, pushed or sent on your behalf. Tic
 **Optional**
 
 - [ ] Screen-reader pass (NVDA or VoiceOver) over the Dashboard, Tickets and Brew Buddy pages.
-- [ ] Let CI run once on the hosting site after pushing (`.github/workflows/ci.yml`).
+- [x] Run the workflow on GitHub. See the status link above.
 
 ## 2. Recording script (4:45)
 

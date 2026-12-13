@@ -70,6 +70,19 @@ directory copy had included the developer environment and SQLite file. The corre
 application paths. The CI image job builds with dummy files present and checks they stay out. The
 replacement image started against a temporary PostgreSQL database. Neither image was published.
 
+## 9. A local browser pass missed a narrow-screen overflow
+
+The initial browser run used the local system font. On GitHub Actions a long shipment badge extended
+3 px beyond a 320 px viewport. The hosted trace identified the failing page. Repeating the measurement
+with DejaVu Sans showed that the badge was wider than its row. It now wraps on both the dashboard
+and order detail. The new wide-text test fails on the old layout and retains the zero-overflow rule.
+
+## 10. Blind grading revealed routing clues
+
+The original grading command hid the version name but printed the route and source IDs. Those clues
+could tell the grader which version wrote the answer. Blind mode now shows only the rubric and answer
+texts with A/B labels. A terminal test checks that route and source metadata stay hidden.
+
 ## A decision I made myself, against the AI's suggestion
 
 The recorded choice during the final review was “Keep model calls offline”. The agent had offered a

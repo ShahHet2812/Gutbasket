@@ -246,17 +246,26 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
   The captioned recording shows Parts B and C, the mock table and a corrected tracking mistake.
   A role description accompanied the assignment. The assignment permits Part C in place of Part A.
 
+## Phase 11 · GitHub Actions and grading, 13 December 2026 IST
+
+- The [first hosted run](https://github.com/ShahHet2812/Gutbasket/actions/runs/49084744270) passed backend, PostgreSQL and image jobs. One browser test measured a 323 px dashboard at a 320 px viewport. The no-wrap delay badge extended beyond the viewport with DejaVu Sans. The regression in `frontend/e2e/responsive.spec.ts` reproduced the 3 px failure before the change. It now checks the queue and order detail with the wider font, including text fit and row padding.
+- `frontend/src/components/badges.tsx` wraps long badges within their row. `DashboardPage.tsx` stacks the search field and button on narrow phones. Verified at 320 px on all six pages with the wider font. The original zero-overflow threshold, test retries and CI checks are unchanged.
+- `eval/evaluation.py` and `backend/app/services/ai/evaluation.py` show the rubric, hide route and source details in blind mode, and save grades atomically after each answer. Three terminal tests in `backend/tests/ai/test_grading_cli.py` use throwaway offline runs. They cover resuming after EOF, preserving diagnostic mode, quitting and rejecting grades from a different run. No candidate grades were entered.
+- Backend checks from `backend/` passed with `ruff check . ../eval/evaluation.py`, `ruff format --check . ../eval/evaluation.py`, `mypy app baseline.py scripts` and `python -m pytest tests integration -o addopts='' -q --tb=short` against a temporary PostgreSQL 16 instance. The existing Starlette TestClient deprecation warning remains.
+- In `frontend/`, lint, format, typecheck, Vitest and build passed. `E2E_BROWSER_CHANNEL=chromium npm run test:e2e` and `SCREENSHOTS=1 npm run test:e2e` on Google Chrome both passed. Dashboard images were refreshed.
+- From clean `bfc8a54`, `python ../eval/evaluation.py run --provider mock` produced `20261213T082337Z-7af904`. The active and archived comparisons match. Each version completed all 15 questions. Means were 2,388.3 and 349.4 estimated input tokens, with 15 and 9 simulated calls. The next assignment step is a separately authorised real run and personal grading.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
 |---|---|---|---|
-| Backend tests | Verified | 350 local + 2 PostgreSQL passed, 0 skipped (Phase 10) | — |
-| ruff / ruff format / mypy | Verified | clean on backend (Phase 10) | — |
-| Frontend `lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 50 passed, JS 304.52 kB / 95.89 kB gzip (Phase 10) | — |
+| Backend tests | Verified | 353 local + 2 PostgreSQL passed, 0 skipped (Phase 11) | — |
+| ruff / ruff format / mypy | Verified | clean on backend (Phase 11) | — |
+| Frontend `lint && format:check && typecheck && test && build` | Verified | exit 0; Vitest 50 passed, JS 304.58 kB / 95.91 kB gzip (Phase 11) | — |
 | Dependency review of current frontend lockfile | Awaiting environment | earlier review preceded axe installation | verify current release dependencies |
 | Backend dependency review | Awaiting environment | no current audit result | include PostgreSQL dependencies in release review |
-| Playwright `npm run test:e2e` | Verified | 58 passed, 0 skipped, 0 retries (Phase 10) | — |
-| Playwright `SCREENSHOTS=1 npm run test:e2e` | Verified | 58 passed, `docs/screenshots/`, `docs/evidence/after/` regenerated | — |
+| Playwright `npm run test:e2e` | Verified | 59 passed, 0 skipped, 0 retries (Phase 11) | — |
+| Playwright `SCREENSHOTS=1 npm run test:e2e` | Verified | 59 passed, `docs/screenshots/`, `docs/evidence/after/` regenerated | — |
 | Model prices and FX in `config/model_pricing.json` | Verified | re-checked 2026-12-12 (Phase 7) | re-check before a live run if older than 30 days |
 | KB 5 originals + 15 added, unique IDs, facts consistent | Verified | `tests/ai/test_knowledge_base_retrieval.py` | — |
 | 15 questions + matching rubric; BP question in regression tests | Verified | `test_question_set_and_rubric_match`, `test_medical_questions_get_fixed_referral_without_llm` | — |
@@ -264,7 +273,7 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
 | Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
-| Mock run published in `results/` | Verified | run `20261212T190524Z-a1851c` at clean source revision `96c12aa` (Phase 10) | — |
+| Mock run published in `results/` | Verified | run `20261213T082337Z-7af904` at clean source revision `bfc8a54` (Phase 11) | — |
 | Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
@@ -272,13 +281,13 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Ticket N+1 / single resolution / cursor pages | Verified | `tests/test_tickets_dashboard.py` | — |
 | Dashboard counts = list totals | Verified | `test_dashboard_counts_equal_the_lists_they_link_to` | — |
 | Production config, auth, logs, probes, static serving | Verified | `tests/test_app.py` | real gateway/IdP: Awaiting environment |
-| UI redesign (section 5) | Verified | Vitest 50, Playwright 58, `docs/evidence/after/` | — |
+| UI redesign (section 5) | Verified | Vitest 50, Playwright 59, `docs/evidence/after/` | — |
 | WCAG 2.2 AA: reflow at 320 px, 44 px targets, focus, reduced motion | Verified | `e2e/responsive.spec.ts` | — |
 | Automated axe checks | Verified | `e2e/accessibility.spec.ts`, six pages at 375 and 1440 px | — |
 | Manual screen-reader pass | Awaiting candidate | — | NVDA/VoiceOver pass (candidate) |
 | 100k benchmark, explain plans, after timings | Verified | `docs/evidence/after/{bench_100k,api_bench}.json` (Phase 6) | — |
 | CI workflow file | Verified | `.github/workflows/ci.yml` parses; its eval step run locally | — |
-| CI run on a host | Awaiting environment | — | push the branch (candidate) |
+| Hosted CI configured and triggered | Verified | [GitHub Actions on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) | Check the status of the exact submission commit |
 | RUNBOOK, README, AGENTS, ai-logs checklist, SUBMISSION (checklist, 4:45 script, live-round guide) | Verified | files written; every command and test name in them checked against the repo | — |
 | AI_NOTES cases 1–6 backed by tests | Verified | tests named in each case exist and pass | — |
 | AI_NOTES personal decision | Awaiting candidate | offline choice quoted | explain a real disagreement and why in your own words |

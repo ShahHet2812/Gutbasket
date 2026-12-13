@@ -28,3 +28,21 @@ This excerpt covers only the final pass. The original development sessions still
 **Codex**
 
 > The latest run passed 352 backend tests, 50 frontend tests, and 58 browser tests. The two new backend cases check that formatted phone numbers stay out of the answer cache, even when they appear in a provider reply. I’m updating the runbook and submission notes to separate verified results from the work that still needs a real provider or deployment.
+
+## Follow-up on the first hosted CI run
+
+**User**
+
+> ok fix the github actions failure and all the remaining issues you can, run the tests and push the changes to github
+
+**Codex**
+
+> I reproduced GitHub’s exact 3px overflow. The delayed-shipment badge forces a long label onto one line, and the runner’s wider font pushes it past the edge. I’ll let the label wrap and add a regression test that checks it stays inside the row. I also spotted a clipped search hint at 320px.
+
+**Codex**
+
+> The new regression test failed by exactly 3px before the fix and now passes. I also found that the “blind” grading command showed the answer route and source IDs, which could reveal which version wrote an answer. I’ll hide those details in blind mode, show the grading criteria, and save each manual grade as it’s entered.
+
+**Codex**
+
+> All 355 backend and integration tests, 50 frontend tests, and 59 Chromium tests passed locally. I checked the 320px screenshots too. The search hint is fully visible, and the delay label fits in both the queue and the order details. I’m refreshing the repository screenshots and checking the submission notes before pushing.

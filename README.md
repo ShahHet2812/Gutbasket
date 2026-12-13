@@ -1,5 +1,7 @@
 # Daily Brew Support Console
 
+[![CI on main](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml)
+
 My submission for the Gutbasket take-home. Daily Brew is a fictional D2C coffee brand.
 
 - **Part B (mandatory): Brew Buddy cost and quality comparison.** The starter `baseline.py` still runs as-is. The optimised assistant retrieves 2–3 knowledge-base entries with BM25, answers order-status, medical and off-topic questions without an LLM call, caches safe answers, records real provider usage, and has an evaluation harness that refuses to call a mock run a benchmark.
@@ -131,7 +133,7 @@ Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline 
 
 ### Results
 
-**Offline mock rehearsal, not a benchmark.** Run `20261212T190524Z-a1851c` from clean source revision `96c12aa` (`results/comparison.json`, also shown on the Analytics page):
+**Offline mock rehearsal, not a benchmark.** Run `20261213T082337Z-7af904` from clean source revision `bfc8a54` (`results/comparison.json`, also shown on the Analytics page):
 
 | Version | Mean input tokens | Mean output tokens | ₹ per 1,000 questions | Mean latency | Good answers (of 15) | Provider calls |
 |---|---|---|---|---|---|---|
@@ -163,6 +165,8 @@ python ../eval/evaluation.py report              # prints the table above and re
 ```
 
 Each run is stored under `results/runs/<run_id>/` with a manifest (input fingerprints, revision, pricing and FX sources). Grades belong to one run. A mock run never replaces a live one.
+
+Blind grading displays the question, the required facts and what to avoid. The CLI hides routes, sources and version names, and saves each answer as soon as you enter it. Enter `q` to pause. Resume with `python ../eval/evaluation.py grade --blind --run <run-id>` to keep the same A/B order for each question. A run with missing grades stays pending.
 
 ### Test set
 
@@ -308,12 +312,12 @@ Counts from the final local run (see `docs/IMPLEMENTATION_STATUS.md` for dates a
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend + AI (pytest) | `cd backend && pytest` | **350 passed** |
+| Backend + AI (pytest) | `cd backend && pytest` | **353 passed** |
 | PostgreSQL 16 integration | `python -m pytest integration` in `backend/` with a disposable database | **2 passed** |
 | Backend lint and types | `ruff check . && ruff format --check . && mypy app baseline.py scripts` | clean |
 | Frontend unit (Vitest + Testing Library) | `cd frontend && npm test` | **50 passed** |
 | Frontend lint, format, types, build | `npm run lint && npm run format:check && npm run typecheck && npm run build` | clean |
-| End-to-end (Playwright, real backend + browser) | `npm run test:e2e` | **58 passed**, 0 skipped, no retries |
+| End-to-end (Playwright, real backend + browser) | `npm run test:e2e` | **59 passed**, 0 skipped, no retries |
 
 - **Backend:** import (idempotent, transactional, originals preserved), deterministic generator, migrations (upgrade, downgrade, backup, restore on temp files), search by every input type, matched vs latest, shared AWBs, every reply template, delay boundaries (exactly 7 days vs 7 days plus 1 minute; SQL and Python agree), unknown dispatch dates, keyset pages, dashboard counts equal list totals, index usage, auth roles, production refusal, privacy of logs.
 - **Brew Buddy:** KB loading, BM25 and Hinglish retrieval, thresholds, intent edge cases ("delivery" is not "liver"), every route, cache keys and privacy, provider adapters with mocked HTTP (usage parsing, missing usage, retry, timeout, key never logged), pricing, budget, the baseline, and the evaluation harness.
@@ -324,7 +328,7 @@ E2E uses your installed Google Chrome by default; for Playwright's bundled brows
 
 **PostgreSQL checks.** Install `requirements-dev.txt` and `requirements-postgres.txt` in the backend virtual environment. Set `TEST_POSTGRES_URL` to a disposable PostgreSQL database named `brew_test` using the `postgresql+psycopg` scheme. Each integration test creates and removes its own schema. The default pytest suite runs independently of PostgreSQL.
 
-**CI.** `.github/workflows/ci.yml` defines the suites above, an offline mock evaluation in a temporary directory, and a container build with packaging checks. It targets pushes to main and master and pull requests. Hosted execution is pending.
+**CI.** `.github/workflows/ci.yml` defines the suites above, an offline mock evaluation in a temporary directory, and a container build with packaging checks. It targets pushes to main and master and pull requests. See [GitHub Actions](https://github.com/ShahHet2812/Gutbasket/actions/workflows/ci.yml) for the status of the exact commit you are reviewing.
 
 ---
 
@@ -397,7 +401,7 @@ daily-brew-support/
 **Local verification only.** The [release runbook](docs/RUNBOOK.md) covers the read-only container,
 PostgreSQL migration, backups, restore drills, expiry job and charge review. The local container test
 used a temporary database, fake gateway identities and no provider traffic. A real staff gateway,
-operator-approved retention and recovery settings, dependency review and hosted checks remain open.
+operator-approved retention and recovery settings, and dependency review remain open.
 
 - Keys are read from the environment or the git-ignored `backend/.env`, held as `SecretStr`, sent in headers (never URLs), never logged and never sent to the browser.
 - Logs record route templates (`/api/orders/{order_id}`), never paths, query strings or chat text; uvicorn's access log is disabled because it prints query strings.
