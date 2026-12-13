@@ -64,7 +64,11 @@ function QuickSearch() {
     if (q.trim()) navigate(`/orders?q=${encodeURIComponent(q.trim())}`)
   }
   return (
-    <form onSubmit={submit} role="search" className="flex w-full gap-2 sm:w-auto">
+    <form
+      onSubmit={submit}
+      role="search"
+      className="flex w-full min-w-0 flex-col gap-2 min-[400px]:flex-row sm:w-auto"
+    >
       <label htmlFor="quick-search" className="sr-only">
         Quick order search
       </label>

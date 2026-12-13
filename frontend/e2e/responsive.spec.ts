@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -47,6 +47,33 @@ for (const vp of VIEWPORTS) {
     }
   })
 }
+
+test('wide text at 320px stays inside the delayed queue and order detail', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/')
+  // The CI font is wider than some desktop defaults. Exercise the fallback even without that font.
+  await page.addStyleTag({ content: 'body { font-family: "DejaVu Sans", monospace; }' })
+  const first = page.getByTestId('delayed-list').getByRole('link').first()
+  const label = /Delayed · dispatched \d+ days ago/
+  const assertBadgeFits = async (container: Locator) => {
+    const badge = container.getByText(label)
+    await expect(badge).toBeVisible()
+    expect(await horizontalOverflow(page)).toBe(0)
+    const bounds = await badge.evaluate((el) => {
+      const row = el.parentElement!
+      return {
+        rowRight: row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight),
+        badgeRight: el.getBoundingClientRect().right,
+        textOverflow: el.scrollWidth - el.clientWidth,
+      }
+    })
+    expect(bounds.badgeRight).toBeLessThanOrEqual(bounds.rowRight)
+    expect(bounds.textOverflow).toBe(0)
+  }
+  await assertBadgeFits(first)
+  await first.click()
+  await assertBadgeFits(page.getByRole('article').filter({ hasText: label }).first())
+})
 
 test.describe('navigation adapts to the viewport', () => {
   const railWidth = (page: Page) =>

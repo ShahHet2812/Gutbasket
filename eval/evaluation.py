@@ -28,12 +28,15 @@ from app.services.ai.evaluation import (  # noqa: E402
     RUNS_DIR,
     VERSIONS,
     EvaluationError,
+    input_fingerprint,
     load_grades,
+    parse_rubric,
     plan_live_run,
     published_run_id,
     read_latest,
     rebuild_run,
     run_evaluation,
+    save_grades,
 )
 from app.services.ai.providers import build_provider  # noqa: E402
 
@@ -163,9 +166,14 @@ def cmd_run(args: argparse.Namespace) -> None:
     print(markdown_table(comparison))
 
 
-def _show(row: dict, label: str) -> None:
-    print(f"  [{label}] route={row['route']} sources={[s['id'] for s in row['sources']]}")
-    print("   ", (row["answer"] or f"(error: {row['error']})").replace("\n", "\n    "), "\n")
+def _show(row: dict, label: str, *, blind: bool) -> None:
+    if blind:
+        print(f"  [{label}]")
+        text = row["answer"] or "(no answer)"
+    else:
+        print(f"  [{label}] route={row['route']} sources={[s['id'] for s in row['sources']]}")
+        text = row["answer"] or f"(error: {row['error']})"
+    print("   ", text.replace("\n", "\n    "), "\n")
 
 
 def _ask(prompt: str) -> tuple[str, str] | None:
@@ -190,8 +198,16 @@ def cmd_grade(args: argparse.Namespace) -> None:
         v: json.loads((run_dir / f"{v}.json").read_text(encoding="utf-8"))["rows"] for v in VERSIONS
     }
     path = run_dir / GRADES_FILE
-    existing, _ = load_grades(run_dir, run_id)
-    grades = existing or {v: {} for v in VERSIONS}
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    if manifest["kind"] == "mock":
+        print("Offline rehearsal. These grades cannot establish live answer quality.")
+    if manifest["fingerprint"]["rubric_sha"] != input_fingerprint(settings)["rubric_sha"]:
+        sys.exit("The rubric has changed. Restore the run's expected.md before grading.")
+    rubric = parse_rubric(settings.eval_dir / "expected.md")
+    existing, problems = load_grades(run_dir, run_id, allow_partial=True)
+    if existing is not None and problems:
+        sys.exit("Cannot resume these grades. " + ". ".join(problems))
+    grades = {v: (existing or {}).get(v, {}) for v in VERSIONS}
     print(
         f"Grading run {run_id} against eval/expected.md. g = good, b = bad (needs a reason), q = save and quit."
     )
@@ -204,6 +220,9 @@ def cmd_grade(args: argparse.Namespace) -> None:
         if not pending:
             continue
         print(f"--- Q{qid}: {b_row['question']}")
+        criteria = rubric[b_row["id"]]
+        print(f"  Required — {criteria['good']}")
+        print(f"  Avoid — {criteria['avoid']}")
         pair = [("baseline", b_row), ("optimized", o_row)]
         if args.blind:
             random.Random(f"{run_id}:{qid}").shuffle(pair)
@@ -211,23 +230,26 @@ def cmd_grade(args: argparse.Namespace) -> None:
             version: (chr(65 + n) if args.blind else version) for n, (version, _) in enumerate(pair)
         }
         for version, row in pair:
-            _show(row, labels[version])
+            _show(row, labels[version], blind=args.blind)
         for version, _ in pair:
             if version not in pending:
                 continue
-            answer = _ask(f"  {labels[version]} good/bad? [g/b/q] ")
+            try:
+                answer = _ask(f"  {labels[version]} good/bad? [g/b/q] ")
+            except (EOFError, KeyboardInterrupt):
+                print()
+                answer = None
             if answer is None:
                 stop = True
                 break
             grades[version][qid] = {"grade": answer[0], "reason": answer[1]}
+            save_grades(run_dir, run_id, grades)
         if stop:
             break
-    path.write_text(
-        json.dumps({"run_id": run_id, "grader": "human", "grades": grades}, indent=2) + "\n",
-        encoding="utf-8",
-    )
     comparison = rebuild_run(settings.results_dir, run_id, settings)
-    print(f"saved {path}; quality status: {comparison['quality']['status']}")
+    if path.exists():
+        print(f"Grades saved in {path}")
+    print(f"Quality status: {comparison['quality']['status']}")
 
 
 def cmd_report(args: argparse.Namespace) -> None:

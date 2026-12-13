@@ -71,7 +71,12 @@ def parse_rubric(path: Path) -> dict[int, dict[str, str]]:
     for line in path.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) >= 5 and cells[0].isdigit():
-            rows[int(cells[0])] = {"category": cells[1], "question": cells[2], "good": cells[3]}
+            rows[int(cells[0])] = {
+                "category": cells[1],
+                "question": cells[2],
+                "good": cells[3],
+                "avoid": cells[4],
+            }
     return rows
 
 
@@ -412,8 +417,13 @@ def _record_spend(
 # ---------------------------------------------------------------- grades
 
 
+def save_grades(run_dir: Path, run_id: str, grades: dict[str, dict[str, dict[str, str]]]) -> None:
+    """Checkpoint each answer so a terminal interruption does not lose completed work."""
+    _write_json(run_dir / GRADES_FILE, {"run_id": run_id, "grader": "human", "grades": grades})
+
+
 def load_grades(
-    run_dir: Path, run_id: str
+    run_dir: Path, run_id: str, *, allow_partial: bool = False
 ) -> tuple[dict[str, dict[str, dict[str, str]]] | None, list[str]]:
     """Returns (grades, problems). Grades are only usable when problems is empty."""
     path = run_dir / GRADES_FILE
@@ -427,7 +437,9 @@ def load_grades(
     expected_ids = {str(i) for i in range(1, EXPECTED_QUESTIONS + 1)}
     for version in VERSIONS:
         given = grades.get(version, {})
-        if set(given) != expected_ids:
+        if set(given) - expected_ids:
+            problems.append(f"{version}: unknown question ID in grades")
+        if not allow_partial and expected_ids - set(given):
             missing = len(expected_ids - set(given))
             problems.append(f"{version}: {missing} of {EXPECTED_QUESTIONS} answers not graded")
         for qid, g in given.items():

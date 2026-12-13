@@ -15,7 +15,7 @@ import { cx } from '../utils/cx'
 import { plural } from '../utils/format'
 
 const base =
-  'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset'
+  'inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-balance ring-1 ring-inset [&>svg]:shrink-0'
 const neutral = 'bg-sunken text-ink ring-line'
 
 const STATUS: Record<string, { label: string; className: string; icon: ReactNode }> = {
