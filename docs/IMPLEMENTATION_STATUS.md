@@ -257,6 +257,12 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 
 - [Hosted run 49086912558](https://github.com/ShahHet2812/Gutbasket/actions/runs/49086912558) passed on `3f15c1b`. All four jobs succeeded, including the original 320 px dashboard check and the new wide-font test. The job logs reported 353 backend, 2 PostgreSQL, 50 frontend and 59 browser tests. After this run, checkout, Python setup, Node setup and artifact upload moved to v6 to address GitHub’s Node 20 action warnings.
 
+## Phase 12 · Free-tier Gemini comparison and AI review, 13 December 2026 IST
+
+- The project owner confirmed Free tier for Gemini 3.1 Flash-Lite. The [paired run](../results/runs/20261213T084927Z-1fca9f/manifest.json) used clean source `72e8ba3`. A separate runner used the repository’s question timers, provider, routing and comparison logic with 12.3-second request spacing outside the timers. All 24 requests succeeded without retries. Six optimised replies followed deterministic routes. The cost columns estimate paid list prices from actual token counts.
+- [Codex reviewed all 30 saved answers](../eval/reviews/20261213T084927Z-1fca9f.md) using `eval/expected.md` and `kb/`. The [structured review](../eval/reviews/20261213T084927Z-1fca9f.json) includes hashes of the exact answer strings. The README reports AI and human scores separately. The human verdict remains pending, and no additional Gemini requests were made for grading.
+- Verified all 30 answer hashes, mapped decisions, local links and the archived and published provider records. In `backend/`, `python -m pytest tests/ai/test_baseline_and_evaluation.py tests/ai/test_grading_cli.py` passed 30 tests on isolated data, with one Starlette deprecation warning.
+
 ## Ledger
 
 | Requirement | State | Evidence path or test | Remaining action and owner |
@@ -275,8 +281,9 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 | Cache key/versioning/privacy | Verified | `test_cache_*`, `test_questions_with_personal_data_are_not_cached` | — |
 | Accounting + run artifacts + grades + verdict | Verified | `tests/ai/test_baseline_and_evaluation.py` | — |
 | Mock rehearsal in isolated dir | Verified | command in Phase 2 | — |
-| Mock run published in `results/` | Verified | run `20261213T082337Z-7af904` at clean source revision `bfc8a54` (Phase 11) | — |
-| Live benchmark | Awaiting environment | `python ../eval/evaluation.py plan` | API key + authorisation + spend limit (candidate) |
+| Previous offline rehearsal | Verified | run `20261213T082337Z-7af904` at clean source revision `bfc8a54` (Phase 11) | — |
+| Live benchmark | Verified | `results/runs/20261213T084927Z-1fca9f/` | — |
+| AI grades (30) | Verified | `eval/reviews/20261213T084927Z-1fca9f.md` | — |
 | Human grades (30) | Awaiting candidate | `python ../eval/evaluation.py grade --blind` | candidate grades the live run |
 | shipped_at migration + fixture + delay rule | Verified | `tests/test_flags.py`, `tests/test_migrations.py`, `tests/test_data_import.py` | — |
 | Search tie-break / matched vs latest / ambiguous AWB | Verified | `tests/test_order_search.py` | — |
@@ -301,8 +308,7 @@ Source `96c12aa` follows `47592f4`. The evidence commit changes documentation, s
 
 ## Next action
 
-1. Finish the required Part B evidence. Configure the provider locally, check the plan, get spend approval,
-   run the paired evaluation, grade all 30 answers blind and update the README from the report.
+1. Personally grade all 30 answers from `20261213T084927Z-1fca9f` and update the README human column from the report.
 2. Complete the personal AI decision in AI_NOTES and export genuine, redacted session logs.
 3. Update the offline walkthrough with the live results and your own account of one AI correction. Verify repository access and CI before submission.
 4. Keep production sign-off separate. Check the outstanding environment and owner items in the ledger.

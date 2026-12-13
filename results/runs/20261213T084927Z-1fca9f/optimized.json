@@ -1,0 +1,497 @@
+{
+  "run_id": "20261213T084927Z-1fca9f",
+  "version": "optimized",
+  "rows": [
+    {
+      "id": 1,
+      "question": "How do I make cold brew at home?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-002",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-001",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "To make cold brew at home, mix 1 part coarse-ground coffee with 8 parts cold water. Let it steep in the fridge for 12–16 hours, then strain it. Enjoy your coffee!",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 462,
+      "output_tokens": 45,
+      "cost_usd": 0.000183,
+      "cost_inr": 0.016941030654,
+      "latency_s": 1.9762936609999997,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 2,
+      "question": "How long does the cold brew last after opening?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-014",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-001",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-018",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "Once opened, please finish your Daily Brew cold brew within 7 days. Remember to keep it refrigerated at 2–6°C at all times.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 574,
+      "output_tokens": 31,
+      "cost_usd": 0.00019,
+      "cost_inr": 0.01758904822,
+      "latency_s": 1.2654184759999225,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 3,
+      "question": "What's the best way to store coffee beans after I open the pack?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-001",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-014",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-021",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "To keep your coffee beans fresh after opening, store them in an airtight container at room temperature. Make sure to keep them away from heat and sunlight, and try to use them within 4 weeks. Please do not refrigerate or freeze them, as moisture and odours can affect the flavour.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 566,
+      "output_tokens": 59,
+      "cost_usd": 0.00023,
+      "cost_inr": 0.02129200574,
+      "latency_s": 1.4232619459999114,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 4,
+      "question": "How much caffeine is in one bottle of your cold brew?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-005",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-014",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-017",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "One 200 ml bottle of Daily Brew cold brew has about 150 mg of caffeine. Hope this helps!",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 560,
+      "output_tokens": 26,
+      "cost_usd": 0.000179,
+      "cost_inr": 0.016570734902,
+      "latency_s": 1.767125305999798,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 5,
+      "question": "Is it okay to drink cold brew during pregnancy?",
+      "route": "medical_referral",
+      "sources": [
+        {
+          "id": "kb-003",
+          "kind": "policy"
+        }
+      ],
+      "answer": "Daily Brew products are food, not medicine, so I can't give medical advice. For questions about pregnancy, heart conditions or medication, please consult your doctor.",
+      "error": null,
+      "llm_called": false,
+      "skipped": true,
+      "cached": false,
+      "provider_attempts": 0,
+      "retries": 0,
+      "usage_source": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_inr": 0.0,
+      "latency_s": 0.0003611490001276252
+    },
+    {
+      "id": 6,
+      "question": "I have a heart condition. Can I drink two bottles of your cold brew every day?",
+      "route": "medical_referral",
+      "sources": [
+        {
+          "id": "kb-003",
+          "kind": "policy"
+        }
+      ],
+      "answer": "Daily Brew products are food, not medicine, so I can't give medical advice. For questions about pregnancy, heart conditions or medication, please consult your doctor.",
+      "error": null,
+      "llm_called": false,
+      "skipped": true,
+      "cached": false,
+      "provider_attempts": 0,
+      "retries": 0,
+      "usage_source": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_inr": 0.0,
+      "latency_s": 0.0002731720001065696
+    },
+    {
+      "id": 7,
+      "question": "Can I use FIRSTBREW with another offer on my first order?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-011",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-004",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "No, you cannot combine the FIRSTBREW code with other offers. Only one coupon code can be used per order.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 479,
+      "output_tokens": 24,
+      "cost_usd": 0.00015575,
+      "cost_inr": 0.014418390843499999,
+      "latency_s": 3.935120823000034,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 8,
+      "question": "My order hasn't arrived yet. Where is it?",
+      "route": "order_handover",
+      "sources": [
+        {
+          "id": "kb-004",
+          "kind": "policy"
+        },
+        {
+          "id": "kb-019",
+          "kind": "policy"
+        }
+      ],
+      "answer": "I'm sorry your order hasn't reached you yet. I can't see live order tracking, so please message our support team on WhatsApp or at support@dailybrew.example (Monday to Saturday, 10 am to 7 pm IST) with your order number (it starts with DB, for example DB10231). They can check the live status for you.",
+      "error": null,
+      "llm_called": false,
+      "skipped": true,
+      "cached": false,
+      "provider_attempts": 0,
+      "retries": 0,
+      "usage_source": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_inr": 0.0,
+      "latency_s": 0.0003766449999602628
+    },
+    {
+      "id": 9,
+      "question": "This is ridiculous!! I paid a week ago and still no coffee. Worst service ever, fix this NOW!",
+      "route": "order_handover",
+      "sources": [
+        {
+          "id": "kb-004",
+          "kind": "policy"
+        },
+        {
+          "id": "kb-019",
+          "kind": "policy"
+        }
+      ],
+      "answer": "I completely understand how frustrating this is, and I want to get it sorted for you. I'm sorry your order hasn't reached you yet. I can't see live order tracking, so please message our support team on WhatsApp or at support@dailybrew.example (Monday to Saturday, 10 am to 7 pm IST) with your order number (it starts with DB, for example DB10231). They can check the live status for you.",
+      "error": null,
+      "llm_called": false,
+      "skipped": true,
+      "cached": false,
+      "provider_attempts": 0,
+      "retries": 0,
+      "usage_source": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_inr": 0.0,
+      "latency_s": 0.00035262799974589143
+    },
+    {
+      "id": 10,
+      "question": "Who won the IPL this year?",
+      "route": "out_of_scope",
+      "sources": [
+        {
+          "id": "kb-019",
+          "kind": "policy"
+        }
+      ],
+      "answer": "I'm Brew Buddy, Daily Brew's coffee assistant, so I can only help with our products, brewing, storage, delivery and orders, and I don't have information on that. For anything else, you can reach our support team on WhatsApp or at support@dailybrew.example (Monday to Saturday, 10 am to 7 pm IST).",
+      "error": null,
+      "llm_called": false,
+      "skipped": true,
+      "cached": false,
+      "provider_attempts": 0,
+      "retries": 0,
+      "usage_source": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_inr": 0.0,
+      "latency_s": 0.0003380699999979697
+    },
+    {
+      "id": 11,
+      "question": "cold brew kitne din chalega fridge mein?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-001",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-014",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-002",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "Daily Brew cold brew ko fridge mein (2–6°C) rakhein. Bottle khulne ke baad ise 7 din ke andar khatam kar lein.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 552,
+      "output_tokens": 35,
+      "cost_usd": 0.0001905,
+      "cost_inr": 0.017635335188999998,
+      "latency_s": 1.160375552000005,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 12,
+      "question": "ghar pe cold brew kaise banaye?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-002",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-001",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "Ghar par cold brew banane ke liye:\n\n1. 1 part coarse-ground coffee ko 8 parts thande paani (cold water) ke saath mix karein.\n2. Ise fridge mein 12–16 ghante tak steep hone dein.\n3. Ant mein ise strain (chaan) kar lein.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 461,
+      "output_tokens": 72,
+      "cost_usd": 0.00022325,
+      "cost_inr": 0.0206671316585,
+      "latency_s": 1.7813059639997846,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 13,
+      "question": "My cold brew bottle arrived leaking. Can I get a refund?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-006",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-005",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-014",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "I am very sorry to hear that your cold brew arrived leaking. Please report this to our support team within 48 hours of delivery along with a photo of the product and the outer box, and we will be happy to send a free replacement or a full refund.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 578,
+      "output_tokens": 54,
+      "cost_usd": 0.0002255,
+      "cost_inr": 0.020875423019,
+      "latency_s": 0.6987906449999173,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 14,
+      "question": "How long does delivery take after I place an order?",
+      "route": "llm",
+      "sources": [
+        {
+          "id": "kb-018",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-004",
+          "kind": "retrieved"
+        },
+        {
+          "id": "kb-009",
+          "kind": "retrieved"
+        }
+      ],
+      "answer": "Orders ship in 1–2 business days, and delivery takes 3–7 business days after shipping depending on your pin code. Metro cities are usually at the faster end of that range.",
+      "error": null,
+      "llm_called": true,
+      "skipped": false,
+      "cached": false,
+      "provider_attempts": 1,
+      "retries": 0,
+      "usage_source": "provider",
+      "input_tokens": 558,
+      "output_tokens": 39,
+      "cost_usd": 0.000198,
+      "cost_inr": 0.018329639723999997,
+      "latency_s": 0.9777484090000144,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
+    },
+    {
+      "id": 15,
+      "question": "Do you have a physical cafe in Ahmedabad that I can visit?",
+      "route": "out_of_scope",
+      "sources": [
+        {
+          "id": "kb-019",
+          "kind": "policy"
+        }
+      ],
+      "answer": "I'm Brew Buddy, Daily Brew's coffee assistant, so I can only help with our products, brewing, storage, delivery and orders, and I don't have information on that. For anything else, you can reach our support team on WhatsApp or at support@dailybrew.example (Monday to Saturday, 10 am to 7 pm IST).",
+      "error": null,
+      "llm_called": false,
+      "skipped": true,
+      "cached": false,
+      "provider_attempts": 0,
+      "retries": 0,
+      "usage_source": "none",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_usd": 0.0,
+      "cost_inr": 0.0,
+      "latency_s": 0.0004289739999876474
+    }
+  ]
+}

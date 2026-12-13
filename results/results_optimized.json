@@ -1,5 +1,5 @@
 {
-  "run_id": "20261213T082337Z-7af904",
+  "run_id": "20261213T084927Z-1fca9f",
   "version": "optimized",
   "rows": [
     {
@@ -16,19 +16,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-002) For cold brew at home, mix 1 part coarse-ground coffee with 8 parts cold water, steep in the fridge for 12–16 hours, then strain.",
+      "answer": "To make cold brew at home, mix 1 part coarse-ground coffee with 8 parts cold water. Let it steep in the fridge for 12–16 hours, then strain it. Enjoy your coffee!",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 495,
-      "output_tokens": 39,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.0003036169998722471
+      "usage_source": "provider",
+      "input_tokens": 462,
+      "output_tokens": 45,
+      "cost_usd": 0.000183,
+      "cost_inr": 0.016941030654,
+      "latency_s": 1.9762936609999997,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 2,
@@ -48,19 +55,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-014) Unopened cold brew bottles are best before the date printed on the bottle, which is 90 days from bottling when kept refrigerated. Do not freeze cold brew bottles. Unopened coffee beans are best within 6 months of the roast date, and an unopened instant coffee jar within 12 months of manufacture. After opening, follow the storage guidance for each product.",
+      "answer": "Once opened, please finish your Daily Brew cold brew within 7 days. Remember to keep it refrigerated at 2–6°C at all times.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 634,
-      "output_tokens": 96,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.0001369799999793031
+      "usage_source": "provider",
+      "input_tokens": 574,
+      "output_tokens": 31,
+      "cost_usd": 0.00019,
+      "cost_inr": 0.01758904822,
+      "latency_s": 1.2654184759999225,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 3,
@@ -80,19 +94,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-001) Keep Daily Brew cold brew refrigerated at 2–6°C. Once opened, finish within 7 days. Store coffee beans in an airtight container away from sunlight; use within 4 weeks of opening.",
+      "answer": "To keep your coffee beans fresh after opening, store them in an airtight container at room temperature. Make sure to keep them away from heat and sunlight, and try to use them within 4 weeks. Please do not refrigerate or freeze them, as moisture and odours can affect the flavour.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 630,
-      "output_tokens": 51,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.00011826299987660605
+      "usage_source": "provider",
+      "input_tokens": 566,
+      "output_tokens": 59,
+      "cost_usd": 0.00023,
+      "cost_inr": 0.02129200574,
+      "latency_s": 1.4232619459999114,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 4,
@@ -112,19 +133,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-005) One 200 ml bottle of Daily Brew cold brew has about 150 mg caffeine. One cup of our instant coffee has about 60 mg.",
+      "answer": "One 200 ml bottle of Daily Brew cold brew has about 150 mg of caffeine. Hope this helps!",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 600,
-      "output_tokens": 36,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.00010616999998092069
+      "usage_source": "provider",
+      "input_tokens": 560,
+      "output_tokens": 26,
+      "cost_usd": 0.000179,
+      "cost_inr": 0.016570734902,
+      "latency_s": 1.767125305999798,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 5,
@@ -148,7 +176,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.014899991489074e-05
+      "latency_s": 0.0003611490001276252
     },
     {
       "id": 6,
@@ -172,7 +200,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 3.460499988250376e-05
+      "latency_s": 0.0002731720001065696
     },
     {
       "id": 7,
@@ -188,19 +216,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-011) New customers get 10% off their first order with the code FIRSTBREW. Only one coupon code can be used per order, and coupons cannot be combined with other offers. Current offers and their end dates are listed on the Offers page of the website.",
+      "answer": "No, you cannot combine the FIRSTBREW code with other offers. Only one coupon code can be used per order.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 528,
-      "output_tokens": 68,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.00010932300006061269
+      "usage_source": "provider",
+      "input_tokens": 479,
+      "output_tokens": 24,
+      "cost_usd": 0.00015575,
+      "cost_inr": 0.014418390843499999,
+      "latency_s": 3.935120823000034,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 8,
@@ -228,7 +263,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.5510999825637555e-05
+      "latency_s": 0.0003766449999602628
     },
     {
       "id": 9,
@@ -256,7 +291,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 3.973599996243138e-05
+      "latency_s": 0.00035262799974589143
     },
     {
       "id": 10,
@@ -280,7 +315,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 4.6132000079524005e-05
+      "latency_s": 0.0003380699999979697
     },
     {
       "id": 11,
@@ -300,19 +335,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-001) Keep Daily Brew cold brew refrigerated at 2–6°C. Once opened, finish within 7 days. Store coffee beans in an airtight container away from sunlight; use within 4 weeks of opening.",
+      "answer": "Daily Brew cold brew ko fridge mein (2–6°C) rakhein. Bottle khulne ke baad ise 7 din ke andar khatam kar lein.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 597,
-      "output_tokens": 51,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.00010546199996497307
+      "usage_source": "provider",
+      "input_tokens": 552,
+      "output_tokens": 35,
+      "cost_usd": 0.0001905,
+      "cost_inr": 0.017635335188999998,
+      "latency_s": 1.160375552000005,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 12,
@@ -328,19 +370,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-002) For cold brew at home, mix 1 part coarse-ground coffee with 8 parts cold water, steep in the fridge for 12–16 hours, then strain.",
+      "answer": "Ghar par cold brew banane ke liye:\n\n1. 1 part coarse-ground coffee ko 8 parts thande paani (cold water) ke saath mix karein.\n2. Ise fridge mein 12–16 ghante tak steep hone dein.\n3. Ant mein ise strain (chaan) kar lein.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 495,
-      "output_tokens": 39,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 8.951399991019571e-05
+      "usage_source": "provider",
+      "input_tokens": 461,
+      "output_tokens": 72,
+      "cost_usd": 0.00022325,
+      "cost_inr": 0.0206671316585,
+      "latency_s": 1.7813059639997846,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 13,
@@ -360,19 +409,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-006) Unopened products can be returned within 7 days of delivery. If an item arrives damaged, leaking or wrong, report it to the support team within 48 hours of delivery with a photo of the product and the outer box; we will send a free replacement or a full refund. Opened food products cannot be returned for hygiene reasons unless they were damaged or defective on arrival.",
+      "answer": "I am very sorry to hear that your cold brew arrived leaking. Please report this to our support team within 48 hours of delivery along with a photo of the product and the outer box, and we will be happy to send a free replacement or a full refund.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 639,
-      "output_tokens": 100,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.0001557359998969332
+      "usage_source": "provider",
+      "input_tokens": 578,
+      "output_tokens": 54,
+      "cost_usd": 0.0002255,
+      "cost_inr": 0.020875423019,
+      "latency_s": 0.6987906449999173,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 14,
@@ -392,19 +448,26 @@
           "kind": "retrieved"
         }
       ],
-      "answer": "(Mock answer from kb-018) Once an order ships, we send the courier name and the AWB (tracking) number by SMS and email so you can track the delivery on the courier's website. Delivery takes 3–7 business days after shipping depending on pin code; metro cities are usually at the faster end of that range.",
+      "answer": "Orders ship in 1–2 business days, and delivery takes 3–7 business days after shipping depending on your pin code. Metro cities are usually at the faster end of that range.",
       "error": null,
       "llm_called": true,
       "skipped": false,
       "cached": false,
       "provider_attempts": 1,
       "retries": 0,
-      "usage_source": "estimated",
-      "input_tokens": 623,
-      "output_tokens": 76,
-      "cost_usd": null,
-      "cost_inr": null,
-      "latency_s": 0.00010437699984322535
+      "usage_source": "provider",
+      "input_tokens": 558,
+      "output_tokens": 39,
+      "cost_usd": 0.000198,
+      "cost_inr": 0.018329639723999997,
+      "latency_s": 0.9777484090000144,
+      "provider_metadata": {
+        "http": 200,
+        "finish": "STOP",
+        "model_version": "gemini-3.1-flash-lite",
+        "thought_tokens": 0,
+        "cached_input_tokens": 0
+      }
     },
     {
       "id": 15,
@@ -428,7 +491,7 @@
       "output_tokens": 0,
       "cost_usd": 0.0,
       "cost_inr": 0.0,
-      "latency_s": 5.506499996954517e-05
+      "latency_s": 0.0004289739999876474
     }
   ]
 }

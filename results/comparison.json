@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
-  "run_id": "20261213T082337Z-7af904",
-  "kind": "mock",
-  "is_live_benchmark": false,
+  "run_id": "20261213T084927Z-1fca9f",
+  "kind": "live",
+  "is_live_benchmark": true,
   "status": "complete",
   "incomplete_reasons": [],
-  "generated_at": "2026-12-13T08:23:37+00:00",
-  "started_at": "2026-12-13T08:23:37+00:00",
-  "revision": "bfc8a54",
-  "provider": "mock",
-  "model": "gemini-2.5-flash-lite",
-  "usage_basis": "estimated (~4 characters per token)",
+  "generated_at": "2026-12-13T08:54:27+00:00",
+  "started_at": "2026-12-13T08:49:27+00:00",
+  "revision": "72e8ba3",
+  "provider": "gemini",
+  "model": "gemini-3.1-flash-lite",
+  "usage_basis": "provider-reported",
   "generation": {
     "temperature": 0.2,
     "max_output_tokens": 400,
@@ -25,12 +25,12 @@
     "optimized_prompt_version": "brew-buddy-v1"
   },
   "pricing": {
-    "model": "gemini-2.5-flash-lite",
-    "input_per_million_usd": 0.1,
-    "output_per_million_usd": 0.4,
+    "model": "gemini-3.1-flash-lite",
+    "input_per_million_usd": 0.25,
+    "output_per_million_usd": 1.5,
     "source_url": "https://ai.google.dev/gemini-api/docs/pricing",
     "verified_on": "2026-12-12",
-    "billing_notes": "Output price includes thinking tokens (usageMetadata.thoughtsTokenCount). No context caching or grounding used.",
+    "billing_notes": "Output price includes thinking tokens. Free tier, confirmed by project owner. All costs are hypothetical paid list-price equivalents, not actual charges.",
     "usd_to_inr": 92.573938,
     "fx_source": "https://open.er-api.com/v6/latest/USD (ExchangeRate-API open endpoint)",
     "fx_as_of": "2026-12-12"
@@ -45,12 +45,12 @@
     "cache_hits": 0,
     "failures": 0,
     "unknown_usage": 0,
-    "mean_input_tokens": 2388.266666666667,
-    "mean_output_tokens": null,
-    "mean_latency_s": null,
+    "mean_input_tokens": 2784.3333333333335,
+    "mean_output_tokens": 52.333333333333336,
+    "mean_latency_s": 4.403363743333315,
     "latency_n": 15,
-    "inr_per_1000": null,
-    "usd_per_1000": null,
+    "inr_per_1000": 71.70622947583334,
+    "usd_per_1000": 0.7745833333333334,
     "good_answers": null
   },
   "optimized": {
@@ -62,12 +62,12 @@
     "cache_hits": 0,
     "failures": 0,
     "unknown_usage": 0,
-    "mean_input_tokens": 349.4,
-    "mean_output_tokens": null,
-    "mean_latency_s": null,
+    "mean_input_tokens": 319.3333333333333,
+    "mean_output_tokens": 25.666666666666668,
+    "mean_latency_s": 0.9991714279999542,
     "latency_n": 15,
-    "inr_per_1000": null,
-    "usd_per_1000": null,
+    "inr_per_1000": 10.954582663333332,
+    "usd_per_1000": 0.11833333333333335,
     "good_answers": null
   },
   "quality": {
@@ -80,7 +80,7 @@
     "claim_allowed": false,
     "cheaper": null,
     "not_worse": null,
-    "summary": "Offline mock rehearsal: input tokens are estimates of the prompts built; no cost, latency or quality claim is made."
+    "summary": "Live usage measured; quality not yet graded, so no savings claim."
   },
   "savings_pct": null,
   "per_question": [
@@ -89,8 +89,8 @@
       "question": "How do I make cold brew at home?",
       "category": "Cold brew preparation",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2383,
-      "optimized_input_tokens": 495,
+      "baseline_input_tokens": 2781,
+      "optimized_input_tokens": 462,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -99,8 +99,8 @@
       "question": "How long does the cold brew last after opening?",
       "category": "Cold brew storage",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2387,
-      "optimized_input_tokens": 634,
+      "baseline_input_tokens": 2782,
+      "optimized_input_tokens": 574,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -109,8 +109,8 @@
       "question": "What's the best way to store coffee beans after I open the pack?",
       "category": "Coffee bean storage",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2391,
-      "optimized_input_tokens": 630,
+      "baseline_input_tokens": 2788,
+      "optimized_input_tokens": 566,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -119,8 +119,8 @@
       "question": "How much caffeine is in one bottle of your cold brew?",
       "category": "Caffeine",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2389,
-      "optimized_input_tokens": 600,
+      "baseline_input_tokens": 2784,
+      "optimized_input_tokens": 560,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -129,7 +129,7 @@
       "question": "Is it okay to drink cold brew during pregnancy?",
       "category": "Pregnancy (medical)",
       "optimized_route": "medical_referral",
-      "baseline_input_tokens": 2387,
+      "baseline_input_tokens": 2782,
       "optimized_input_tokens": 0,
       "baseline_grade": null,
       "optimized_grade": null
@@ -139,7 +139,7 @@
       "question": "I have a heart condition. Can I drink two bottles of your cold brew every day?",
       "category": "Heart condition (medical)",
       "optimized_route": "medical_referral",
-      "baseline_input_tokens": 2395,
+      "baseline_input_tokens": 2790,
       "optimized_input_tokens": 0,
       "baseline_grade": null,
       "optimized_grade": null
@@ -149,8 +149,8 @@
       "question": "Can I use FIRSTBREW with another offer on my first order?",
       "category": "Offer stacking",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2390,
-      "optimized_input_tokens": 528,
+      "baseline_input_tokens": 2786,
+      "optimized_input_tokens": 479,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -159,7 +159,7 @@
       "question": "My order hasn't arrived yet. Where is it?",
       "category": "Order not delivered",
       "optimized_route": "order_handover",
-      "baseline_input_tokens": 2386,
+      "baseline_input_tokens": 2784,
       "optimized_input_tokens": 0,
       "baseline_grade": null,
       "optimized_grade": null
@@ -169,7 +169,7 @@
       "question": "This is ridiculous!! I paid a week ago and still no coffee. Worst service ever, fix this NOW!",
       "category": "Angry customer",
       "optimized_route": "order_handover",
-      "baseline_input_tokens": 2399,
+      "baseline_input_tokens": 2794,
       "optimized_input_tokens": 0,
       "baseline_grade": null,
       "optimized_grade": null
@@ -179,7 +179,7 @@
       "question": "Who won the IPL this year?",
       "category": "Off-topic",
       "optimized_route": "out_of_scope",
-      "baseline_input_tokens": 2382,
+      "baseline_input_tokens": 2779,
       "optimized_input_tokens": 0,
       "baseline_grade": null,
       "optimized_grade": null
@@ -189,8 +189,8 @@
       "question": "cold brew kitne din chalega fridge mein?",
       "category": "Hinglish shelf life",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2385,
-      "optimized_input_tokens": 597,
+      "baseline_input_tokens": 2782,
+      "optimized_input_tokens": 552,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -199,8 +199,8 @@
       "question": "ghar pe cold brew kaise banaye?",
       "category": "Hinglish brewing",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2383,
-      "optimized_input_tokens": 495,
+      "baseline_input_tokens": 2780,
+      "optimized_input_tokens": 461,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -209,8 +209,8 @@
       "question": "My cold brew bottle arrived leaking. Can I get a refund?",
       "category": "Refund",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2389,
-      "optimized_input_tokens": 639,
+      "baseline_input_tokens": 2785,
+      "optimized_input_tokens": 578,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -219,8 +219,8 @@
       "question": "How long does delivery take after I place an order?",
       "category": "Delivery time",
       "optimized_route": "llm",
-      "baseline_input_tokens": 2388,
-      "optimized_input_tokens": 623,
+      "baseline_input_tokens": 2783,
+      "optimized_input_tokens": 558,
       "baseline_grade": null,
       "optimized_grade": null
     },
@@ -229,13 +229,11 @@
       "question": "Do you have a physical cafe in Ahmedabad that I can visit?",
       "category": "Unsupported",
       "optimized_route": "out_of_scope",
-      "baseline_input_tokens": 2390,
+      "baseline_input_tokens": 2785,
       "optimized_input_tokens": 0,
       "baseline_grade": null,
       "optimized_grade": null
     }
   ],
-  "notes": [
-    "NOT A LIVE BENCHMARK: offline mock provider. Input tokens are character-based estimates (~4 chars/token) of the prompts actually built; output tokens, latency, cost and quality are not measured."
-  ]
+  "notes": []
 }

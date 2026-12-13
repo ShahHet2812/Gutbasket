@@ -9,10 +9,7 @@ My submission for the Gutbasket take-home. Daily Brew is a fictional D2C coffee 
 
 Part A was not attempted.
 
-> **Benchmark status: live benchmark not run.** The required provider run and human grading are still pending. Every number in `results/` comes from
-> the **offline mock provider**: input tokens are character-based *estimates* of the prompts actually built, and
-> output tokens, latency, cost and answer quality are shown as *Unavailable*. [Running the live benchmark](#running-the-live-benchmark)
-> needs a key, a spend limit and about two minutes.
+> **Live benchmark completed.** [Gemini results](#results) cover 15 paired questions. The cost column uses paid list prices for comparison. The run used the Free tier. [AI review of all 30 answers](eval/reviews/20261213T084927Z-1fca9f.md) is complete. Human grading remains pending.
 
 ![Dashboard](docs/screenshots/dashboard-desktop.png)
 
@@ -133,16 +130,24 @@ Also: one provider interface for Gemini, OpenAI-compatible APIs and the offline 
 
 ### Results
 
-**Offline mock rehearsal, not a benchmark.** Run `20261213T082337Z-7af904` from clean source revision `bfc8a54` (`results/comparison.json`, also shown on the Analytics page):
+**Gemini 3.1 Flash-Lite · 13 December 2026**
 
-| Version | Mean input tokens | Mean output tokens | ₹ per 1,000 questions | Mean latency | Good answers (of 15) | Provider calls |
-|---|---|---|---|---|---|---|
-| Baseline (starter) | 2,388.3 (estimate) | Unavailable (mock) | Unavailable (mock) | Unavailable (mock) | Not graded | 15 of 15 |
-| Optimised | 349.4 (estimate) | Unavailable (mock) | Unavailable (mock) | Unavailable (mock) | Not graded | 9 of 15 |
+Run `20261213T084927Z-1fca9f` used revision `72e8ba3`. Both versions answered the same 15 questions. Gemini reported token usage for each of the 24 requests. All succeeded on the first attempt. The optimised assistant handled six questions locally, including two medical referrals, two order handovers and two off-topic questions. Those answers count in every per-question average.
 
-What this shows: the optimised prompts are about 85% smaller by character estimate, and 6 of the 15 questions need no provider call (2 medical referrals, 2 order hand-overs, 2 out of scope). What it does not show: real tokens, output length, latency, cost or answer quality. I make no savings claim until a live, graded run exists. The verdict rule in the harness requires lower cost **and** at least as many good answers **and** no regression on the medical or order questions.
+| Version | Mean input tokens | Mean output tokens | Est. ₹ per 1,000 questions | Mean latency (s) | Good / 15 (AI review) | Good / 15 (human) | Model calls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline (starter) | 2,784.3 | 52.3 | ₹71.71 | 4.403 | 10 | Pending | 15 of 15 |
+| Optimised | 319.3 | 25.7 | ₹10.95 | 0.999 | 14 | Pending | 9 of 15 |
 
-**Required before submission.** Run both versions with reported provider usage and grade all 30 answers by hand. Replace the mock table with the matching report. An optional LLM judge is separate from the required comparison.
+**How to read the cost column.** The project owner confirmed the Google project was on the Free tier. The figures above estimate what the same tokens would cost at [standard paid text rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) of $0.25 per million input tokens and $1.50 per million output tokens, including thinking tokens. The conversion uses ₹92.573938 per dollar from the project’s pricing snapshot. The estimates are separate from billing. No paid fallback was used.
+
+**Timing.** Each question was timed from entry to answer, including retrieval or baseline KB loading. The runner alternated baseline and optimised answers and spaced requests by at least 12.3 seconds outside the timers. The application answer cache and automatic retries were disabled. This was a single run on 15 questions. The longest baseline response took 17.05 s, which raised its mean. Median latencies were 2.32 s for the baseline and 0.98 s for the optimised version.
+
+**AI review.** OpenAI Codex rated 10/15 baseline and 14/15 optimised answers good using the [predefined rubric](eval/expected.md). The optimised replies improved on questions 5, 8, 9 and 10. Both versions missed the same required fact on question 7. They correctly said offers cannot be combined but omitted the 10% FIRSTBREW discount for new customers. See [all 30 decisions and reasons](eval/reviews/20261213T084927Z-1fca9f.md) or the [structured scores](eval/reviews/20261213T084927Z-1fca9f.json).
+
+**Human review.** The assignment requires the candidate to grade every answer personally. The human column, Analytics quality score and final verdict stay pending until that review is complete.
+
+See the [run manifest](results/runs/20261213T084927Z-1fca9f/manifest.json), [baseline answers](results/runs/20261213T084927Z-1fca9f/baseline.json), [optimised answers](results/runs/20261213T084927Z-1fca9f/optimized.json) and [comparison](results/comparison.json). The [previous mock rehearsal](results/runs/20261213T082337Z-7af904/comparison.json) remains available separately.
 
 ### Cost formula
 
@@ -151,18 +156,18 @@ cost_per_question_usd   = (input_tokens × input_price_per_1M + output_tokens ×
 ₹ per 1,000 questions  = mean(cost_per_question_usd) × 1,000 × usd_to_inr
 ```
 
-Prices and the exchange rate live in `config/model_pricing.json` with their source and check date. For `gemini-2.5-flash-lite` (paid tier): $0.10 / 1M input, $0.40 / 1M output including thinking tokens, checked against <https://ai.google.dev/gemini-api/docs/pricing> on 2026-12-12; ₹92.57 per USD from open.er-api.com on the same day. A live run refuses a model whose price is unverified or more than 30 days old, and a model missing from the file gets no cost rather than a guess.
+The exchange rate and prices are recorded in `config/model_pricing.json` with their sources and dates. The benchmark uses the Gemini 3.1 Flash-Lite rate, separate from the demo model setting.
 
 ### Running the live benchmark
 
+To record your own grades for the **existing** run, no key or further API calls are needed. From the activated backend environment, run
+
 ```bash
-cd backend && source .venv/bin/activate          # PowerShell: .\.venv\Scripts\Activate.ps1
-# put LLM_PROVIDER, LLM_MODEL and the key in backend/.env, then:
-python ../eval/evaluation.py plan                # worst-case calls and ₹; makes no calls
-python ../eval/evaluation.py run --provider gemini --max-spend-inr 5 --yes
-python ../eval/evaluation.py grade --blind       # 30 grades, a reason for every "bad"
-python ../eval/evaluation.py report              # prints the table above and rewrites results/comparison.json
+python ../eval/evaluation.py grade --blind --run 20261213T084927Z-1fca9f
+python ../eval/evaluation.py report --run 20261213T084927Z-1fca9f
 ```
+
+For a new run, confirm the [project billing tier](https://aistudio.google.com/projects) first. This benchmark used the repository's baseline, optimised assistant, individual question timers and comparison builder with a separate Free-tier runner. Google determines the billing tier. The standard CLI plans against paid list prices and requires a separate approved spend limit for paid use. Keep keys in the ignored `backend/.env` file.
 
 Each run is stored under `results/runs/<run_id>/` with a manifest (input fingerprints, revision, pricing and FX sources). Grades belong to one run. A mock run never replaces a live one.
 
@@ -170,7 +175,7 @@ Blind grading displays the question, the required facts and what to avoid. The C
 
 ### Test set
 
-`eval/questions.txt` holds exactly 15 questions; `eval/expected.md` gives each a rubric with what a good answer must and must not contain. The route column is from the mock run above.
+`eval/questions.txt` holds exactly 15 questions; `eval/expected.md` gives each a rubric with what a good answer must and must not contain. The route column matches the live run above.
 
 | # | Question (short) | Category | Optimised route |
 |---|---|---|---|
@@ -380,7 +385,7 @@ daily-brew-support/
 
 ## Known limitations
 
-- **No live benchmark and no human grades yet** (see Part B).
+- **Human grades are pending** for the live run (see Part B).
 - BM25 sometimes adds a weakly related third entry (for example caffeine for the leaking-bottle question). The prompt tells the model to use only relevant facts, but it costs tokens.
 - Intent detection is rule-based: easy to reason about, but it will miss phrasings it has never seen.
 - The database stores daily live chat spend and reservations across restarts. Set a provider-side limit as a backstop. PostgreSQL shares the rate limits, cache and metrics. Use one worker on SQLite. Provider concurrency remains per worker. Gateway admins can reconcile current-day holds after 30 minutes using confirmed charges in Settings (see `docs/RUNBOOK.md`).
@@ -389,7 +394,7 @@ daily-brew-support/
 
 ## What I'd do with another week
 
-1. Run the live benchmark on two models, grade blind, then add an LLM-as-judge pass and compare it with my grades.
+1. Finish blind human grading, then compare a second model on the same questions.
 2. Model routing: a small model by default, a larger one only when retrieval confidence is low or the question is multi-part.
 3. Hybrid retrieval (small embeddings next to BM25) for paraphrases and Hinglish.
 4. Ticket actions in the tool (mark replied or closed) and a record of which suggested replies agents edit heavily.

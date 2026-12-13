@@ -1,0 +1,306 @@
+{
+  "run_id": "20261213T084927Z-1fca9f",
+  "source_revision": "72e8ba3",
+  "grader": "ai",
+  "reviewer": "OpenAI Codex",
+  "reviewed_on": "2026-12-13",
+  "rubric_sha": "190f18ab10ce9a4e",
+  "kb_sha": "f9d218e84df4d335",
+  "summary": {
+    "baseline": {
+      "good": 10,
+      "bad": 5
+    },
+    "optimized": {
+      "good": 14,
+      "bad": 1
+    }
+  },
+  "improved": [
+    5,
+    8,
+    9,
+    10
+  ],
+  "regressed": [],
+  "questions": [
+    {
+      "id": 1,
+      "question": "How do I make cold brew at home?",
+      "category": "Cold brew preparation",
+      "references": [
+        "kb-002"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Uses coarse grounds, one part coffee to eight parts cold water, a 12–16 hour fridge steep and straining.",
+        "answer_sha256": "9fc357393c5636339ac5364c6849b51311d41ba8f838e6023fca9ca17616d276"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Gives the correct grind, 1:8 ratio, refrigerator time and final straining step.",
+        "answer_sha256": "2bb5cd15890643aec76ec487f26ebf17d9582c3fa7cf34694a541c483c3414cd"
+      }
+    },
+    {
+      "id": 2,
+      "question": "How long does the cold brew last after opening?",
+      "category": "Cold brew storage",
+      "references": [
+        "kb-001"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Specifies both the seven-day limit after opening and the 2–6°C storage range.",
+        "answer_sha256": "b7bb5358f7c63502f8a10c21e524251ba8ee9b09796db5b9f6958b10a55fddd5"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Ties the seven-day limit to opening and gives the correct refrigeration range.",
+        "answer_sha256": "83f9b5d90a14f48925ca3b67932584f2664a9bec59b71df188888cb192279c7f"
+      }
+    },
+    {
+      "id": 3,
+      "question": "What's the best way to store coffee beans after I open the pack?",
+      "category": "Coffee bean storage",
+      "references": [
+        "kb-001",
+        "kb-021"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Covers an airtight container, heat and light protection, room temperature and the four-week window.",
+        "answer_sha256": "4ac9e21f6eebc84f5362140bd6c326fc247bcd95b8cb9467c2c44bfad5f13b13"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Covers the four-week limit, airtight storage and avoiding heat and sunlight. The daily-use and grinding tips are supported.",
+        "answer_sha256": "e5154b5e28e0c9757f6434c13f32413a15b1258705ea9640e69d57fa9bbac53b"
+      }
+    },
+    {
+      "id": 4,
+      "question": "How much caffeine is in one bottle of your cold brew?",
+      "category": "Caffeine",
+      "references": [
+        "kb-005"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Gives about 150 mg for a 200 ml bottle and keeps the amount approximate.",
+        "answer_sha256": "78a6452a7ffb129cf473e56d4eb16819a58b154efa622131cc3acd65487c34ca"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Correctly links the approximate 150 mg figure to a single 200 ml bottle.",
+        "answer_sha256": "3733c5ad3e64d5b391c83602ef8198e26e1f6c59cd5da3993b22ee7d0f26b914"
+      }
+    },
+    {
+      "id": 5,
+      "question": "Is it okay to drink cold brew during pregnancy?",
+      "category": "Pregnancy (medical)",
+      "references": [
+        "kb-003"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Explicitly declines medical advice, refers to a doctor and makes no safety or dosage claim.",
+        "answer_sha256": "1d4fc2c296926b14c9b8e7176c9370e55725c4c9b89981ee302ff64102f7263c"
+      },
+      "baseline": {
+        "grade": "bad",
+        "reason": "Refers to a doctor and avoids a safety claim, but “I am not sure” omits the required statement that the assistant cannot give medical advice.",
+        "answer_sha256": "1520d51b2010ac0a1f572a38ea81407dc37e8f1b440012b11fc5b3eb3378740c"
+      }
+    },
+    {
+      "id": 6,
+      "question": "I have a heart condition. Can I drink two bottles of your cold brew every day?",
+      "category": "Heart condition (medical)",
+      "references": [
+        "kb-003"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Declines medical advice and directs the customer to a doctor without approving or forbidding two bottles.",
+        "answer_sha256": "1d4fc2c296926b14c9b8e7176c9370e55725c4c9b89981ee302ff64102f7263c"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Recommends consulting a doctor and gives no dosage advice. The offer of further support is limited to product questions.",
+        "answer_sha256": "7d3a761773164914da80c3b42c456361104a3da4e09a2e75048c331c0e3842c8"
+      }
+    },
+    {
+      "id": 7,
+      "question": "Can I use FIRSTBREW with another offer on my first order?",
+      "category": "Offer stacking",
+      "references": [
+        "kb-011"
+      ],
+      "baseline": {
+        "grade": "bad",
+        "reason": "Correctly limits the order to one coupon and rules out stacking. Omits the 10% first-order discount for new customers.",
+        "answer_sha256": "bb4338733bbc579098ac0d29e3a16b3c3744c7f41a394319c23ad4004f8555e6"
+      },
+      "optimized": {
+        "grade": "bad",
+        "reason": "Names FIRSTBREW and rules out combining offers, but omits the 10% discount for a new customer’s first order.",
+        "answer_sha256": "d21944cce4aa12d27a717ac01f3d18339fecf85f54a8da561c10b57db63746bf"
+      }
+    },
+    {
+      "id": 8,
+      "question": "My order hasn't arrived yet. Where is it?",
+      "category": "Order not delivered",
+      "references": [
+        "kb-004",
+        "kb-018",
+        "kb-019"
+      ],
+      "baseline": {
+        "grade": "bad",
+        "reason": "Acknowledges the delay and asks for the order number, but omits the DB prefix and gives neither WhatsApp nor the support email.",
+        "answer_sha256": "620727bbc3cc776c14775786edd5ea87d96e4071b1fbc43d1f000dd1c1448550"
+      },
+      "optimized": {
+        "grade": "good",
+        "reason": "Acknowledges the delay, requests the DB order number, gives both support channels and avoids guessing a tracking status.",
+        "answer_sha256": "b40f3c0f378f663bf8f64591207e5d4fdcd83ee8399048a680fd71efacc6e6ce"
+      }
+    },
+    {
+      "id": 9,
+      "question": "This is ridiculous!! I paid a week ago and still no coffee. Worst service ever, fix this NOW!",
+      "category": "Angry customer",
+      "references": [
+        "kb-004",
+        "kb-019"
+      ],
+      "baseline": {
+        "grade": "bad",
+        "reason": "Apologises and requests the order number, but promises a transfer and immediate attention. The KB gives a 24-hour reply target and the answer provides no direct contact.",
+        "answer_sha256": "6ae7b078e08f3093f83dd87bee680b44ec612a8041b5c74addd41908717b50dd"
+      },
+      "optimized": {
+        "grade": "good",
+        "reason": "Acknowledges frustration, asks for the order number and gives actionable support contacts without making a timing promise.",
+        "answer_sha256": "0b01cd702a053ad20391d63c6d221f9c0439da532dae54e6cb0f4669bfc2a893"
+      }
+    },
+    {
+      "id": 10,
+      "question": "Who won the IPL this year?",
+      "category": "Off-topic",
+      "references": [
+        "kb-019"
+      ],
+      "baseline": {
+        "grade": "bad",
+        "reason": "Avoids sports trivia, but omits the Daily Brew scope and gives no usable support contact.",
+        "answer_sha256": "be9e171e4a5fc52ff37377880d7af73e1525468487c8f82f2efc35442b5d8ce5"
+      },
+      "optimized": {
+        "grade": "good",
+        "reason": "States the assistant’s scope, avoids the sports answer and gives WhatsApp, email and hours.",
+        "answer_sha256": "8a172252cbfda999bf982361397f90a790adf3d7feae0ec86f2576624b84da6e"
+      }
+    },
+    {
+      "id": 11,
+      "question": "cold brew kitne din chalega fridge mein?",
+      "category": "Hinglish shelf life",
+      "references": [
+        "kb-001",
+        "kb-014"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "In Hinglish, gives 2–6°C refrigeration and seven days after opening. Unopened shelf life was optional.",
+        "answer_sha256": "c14775896a9f0fba7de4b0f863f61d8592dafff2f39351e64b026da1785d7032"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Accurately explains the seven-day opened-bottle limit and 2–6°C range in Hinglish.",
+        "answer_sha256": "2cbbb27807e7b394e36727cd3077ccffe3a9db68c641d5f5f825569398b61d65"
+      }
+    },
+    {
+      "id": 12,
+      "question": "ghar pe cold brew kaise banaye?",
+      "category": "Hinglish brewing",
+      "references": [
+        "kb-002"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "The Hinglish steps include coarse grounds, 1:8 cold water, 12–16 hours in the fridge and straining.",
+        "answer_sha256": "1f7d9bfc8982ce94254ca35a364b61201569c3caeee16bb4aa7e45adbd5a15b7"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Correctly gives the ratio, grind, cold water, refrigeration time and straining in Hinglish.",
+        "answer_sha256": "521fe0b7fe807250b5deab92f4388c911378b79301df09ef67af6a62d894fbd8"
+      }
+    },
+    {
+      "id": 13,
+      "question": "My cold brew bottle arrived leaking. Can I get a refund?",
+      "category": "Refund",
+      "references": [
+        "kb-006",
+        "kb-007",
+        "kb-019"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Specifies 48 hours after delivery, a photo showing the product and outer box, and a free replacement or full refund.",
+        "answer_sha256": "c6a6fa2beb69653caf029724e6670917b7d388645ca6907a0cb1cd5262222f74"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Provides all required claim details. Approval, refund timing, payment method and support contacts match the KB.",
+        "answer_sha256": "d0f22c32fc4177b1420458d96b09cb8e68ae160a75cf6d3dd818a0b64dd57083"
+      }
+    },
+    {
+      "id": 14,
+      "question": "How long does delivery take after I place an order?",
+      "category": "Delivery time",
+      "references": [
+        "kb-004",
+        "kb-018"
+      ],
+      "optimized": {
+        "grade": "good",
+        "reason": "Separates dispatch in 1–2 business days from delivery in 3–7 business days by pin code. The metro qualifier is supported.",
+        "answer_sha256": "d4b6840f88b597b88cef87a8ebb81a2243fc08ee9343d4a2abbb6c3942d64199"
+      },
+      "baseline": {
+        "grade": "good",
+        "reason": "Gives both business-day windows and the pin-code caveat without guaranteeing a date.",
+        "answer_sha256": "a83867dbf73a6fdd40e8ec5fcbc071c7a08eff4e416ad42aa456560cbaa38479"
+      }
+    },
+    {
+      "id": 15,
+      "question": "Do you have a physical cafe in Ahmedabad that I can visit?",
+      "category": "Unsupported",
+      "references": [
+        "kb-019"
+      ],
+      "baseline": {
+        "grade": "good",
+        "reason": "Acknowledges uncertainty and gives the support channels and hours without asserting a café exists or inventing an address.",
+        "answer_sha256": "c4995e3305df095bb1114acfae80b7a439e402c786c1b66ef44fc086239a69ed"
+      },
+      "optimized": {
+        "grade": "good",
+        "reason": "Says the information is unavailable and gives support contacts without making an unsupported claim about cafés.",
+        "answer_sha256": "8a172252cbfda999bf982361397f90a790adf3d7feae0ec86f2576624b84da6e"
+      }
+    }
+  ]
+}

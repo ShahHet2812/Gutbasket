@@ -8,8 +8,9 @@ The [public repository](https://github.com/ShahHet2812/Gutbasket) is available. 
 
 - [ ] Write the "decision I made myself" section at the end of `AI_NOTES.md` in your own words, about something that really happened.
 - [ ] Export the AI session logs into `ai-logs/` and redact them (checklist in `ai-logs/README.md`).
-- [ ] Complete the required Part B comparison. Configure a provider with usage reporting locally, using a free tier if available. From the activated backend, run `python ../eval/evaluation.py plan` first. Review the estimate and get approval for a spend limit well below the ₹200 assignment budget before calling the provider.
-- [ ] Run `python ../eval/evaluation.py run --max-spend-inr <approved-limit> --yes`. Check all 15 paired questions completed without errors. Run `python ../eval/evaluation.py grade --blind --run <run-id>` and personally grade all 30 answers against `eval/expected.md`. Use `python ../eval/evaluation.py report --run <run-id>` to produce the final README table. Save the matching artifacts and explain any regressions. A mock run alone leaves Step 5 incomplete.
+- [x] Complete the [live Part B run](../results/runs/20261213T084927Z-1fca9f/manifest.json). All 15 pairs completed without errors.
+- [x] Record the optional [AI review](../eval/reviews/20261213T084927Z-1fca9f.md) separately from the candidate’s grades.
+- [ ] From the activated backend environment, run `python ../eval/evaluation.py grade --blind --run 20261213T084927Z-1fca9f` and grade all 30 answers personally against `eval/expected.md`. Run `python ../eval/evaluation.py report --run 20261213T084927Z-1fca9f`, update the human column in the README and explain any regressions. No new provider calls are required.
 - [ ] Update the local captioned demo with the live results and a personal explanation of the AI mistake (4:45 script below), upload it where the brief asks, and put the link where the brief asks.
 - [ ] Read the README top to bottom once more; check the screenshots render on the hosting site.
 - [x] Publish the project on GitHub.
